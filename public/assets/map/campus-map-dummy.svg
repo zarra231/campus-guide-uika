@@ -1,0 +1,365 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" role="img" aria-label="Denah Dummy Kampus Universitas Ibn Khaldun Bogor">
+  <defs>
+    <!-- Ground & Landscaping Gradients -->
+    <linearGradient id="campusBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3f7f4" />
+      <stop offset="50%" stop-color="#edf4ef" />
+      <stop offset="100%" stop-color="#e5efe8" />
+    </linearGradient>
+
+    <linearGradient id="lawnGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d7ecde" />
+      <stop offset="100%" stop-color="#c6e4d0" />
+    </linearGradient>
+
+    <linearGradient id="parkDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9e6d3" />
+      <stop offset="100%" stop-color="#b5dcbf" />
+    </linearGradient>
+
+    <linearGradient id="plazaStone" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fafaf8" />
+      <stop offset="100%" stop-color="#edece6" />
+    </linearGradient>
+
+    <linearGradient id="waterPool" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#7dd3fc" />
+    </linearGradient>
+
+    <!-- Soft Architectural Building Shadow -->
+    <filter id="bldgShadow" x="-15%" y="-15%" width="140%" height="145%">
+      <feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#0f2920" flood-opacity="0.14" />
+    </filter>
+
+    <filter id="treeShadow" x="-20%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#064e3b" flood-opacity="0.14" />
+    </filter>
+
+    <!-- Subtle Architectural Grid Pattern -->
+    <pattern id="subtleGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#065f46" stroke-opacity="0.035" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Base Ground -->
+  <rect width="1100" height="800" fill="url(#campusBg)" />
+  <rect width="1100" height="800" fill="url(#subtleGrid)" />
+
+  <!-- Outer Campus Perimeter Boundary -->
+  <rect
+    x="44"
+    y="44"
+    width="1012"
+    height="696"
+    rx="28"
+    fill="#f4f8f5"
+    stroke="#b7d4c2"
+    stroke-width="2.5"
+    stroke-dasharray="10 6"
+  />
+
+  <!-- Southern Main Road (Jl. K.H. Sholeh Iskandar - Illustrative Dummy Context) -->
+  <g id="main-road-south">
+    <rect x="0" y="746" width="1100" height="54" fill="#dfe5e2" />
+    <line x1="0" y1="746" x2="1100" y2="746" stroke="#c3cec8" stroke-width="2" />
+    <line x1="0" y1="773" x2="1100" y2="773" stroke="#ffffff" stroke-width="2" stroke-dasharray="18 14" stroke-opacity="0.85" />
+    <text x="90" y="778" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#64748b" letter-spacing="1.2">
+      JALAN UTAMA DEPAN KAMPUS (ILUSTRASI DUMMY)
+    </text>
+  </g>
+
+  <!-- Green Parks & Lawn Zones -->
+  <g id="campus-parks">
+    <!-- North-Central Green Park -->
+    <rect x="372" y="88" width="356" height="234" rx="26" fill="url(#lawnGreen)" />
+    <!-- Central Courtyard & Park -->
+    <rect x="394" y="348" width="312" height="230" rx="28" fill="url(#parkDeep)" />
+    <!-- West Garden -->
+    <rect x="86" y="328" width="276" height="218" rx="24" fill="url(#lawnGreen)" />
+    <!-- East Garden near Masjid -->
+    <rect x="734" y="458" width="258" height="222" rx="28" fill="url(#lawnGreen)" />
+    <!-- South-West Lawn -->
+    <rect x="110" y="574" width="276" height="122" rx="22" fill="url(#lawnGreen)" />
+    <!-- North-West & North-East Academic Lawns -->
+    <rect x="92" y="106" width="268" height="202" rx="24" fill="url(#lawnGreen)" />
+    <rect x="742" y="96" width="254" height="212" rx="24" fill="url(#lawnGreen)" />
+  </g>
+
+  <!-- Campus Pedestrian Walkways & Internal Ring Road -->
+  <g id="walkways">
+    <!-- Outer Loop Road Base -->
+    <rect
+      x="128"
+      y="138"
+      width="844"
+      height="558"
+      rx="38"
+      fill="none"
+      stroke="#e2e8e4"
+      stroke-width="26"
+    />
+    <rect
+      x="128"
+      y="138"
+      width="844"
+      height="558"
+      rx="38"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="18"
+    />
+    <rect
+      x="128"
+      y="138"
+      width="844"
+      height="558"
+      rx="38"
+      fill="none"
+      stroke="#cbd5cf"
+      stroke-width="1.25"
+      stroke-dasharray="6 8"
+    />
+
+    <!-- Main North-South Promenade (Gate -> Rektorat -> Plaza -> FKIP) -->
+    <rect x="528" y="138" width="44" height="608" fill="#e2e8e4" />
+    <rect x="533" y="138" width="34" height="608" fill="#ffffff" />
+    <line x1="550" y1="148" x2="550" y2="736" stroke="#cbd5cf" stroke-width="1.2" stroke-dasharray="6 8" />
+
+    <!-- Main East-West Boulevard (FEB -> Plaza -> FAI) -->
+    <rect x="128" y="346" width="844" height="36" fill="#e2e8e4" />
+    <rect x="128" y="351" width="844" height="26" fill="#ffffff" />
+    <line x1="142" y1="364" x2="958" y2="364" stroke="#cbd5cf" stroke-width="1.2" stroke-dasharray="6 8" />
+
+    <!-- Secondary South East-West Path (FH -> Rektorat -> Masjid) -->
+    <rect x="128" y="556" width="844" height="28" fill="#e2e8e4" />
+    <rect x="128" y="560" width="844" height="20" fill="#ffffff" />
+
+    <!-- Inner North-South Pedestrian Corridors (aligned with campusGraph.js) -->
+    <rect x="358" y="138" width="20" height="558" fill="#e2e8e4" />
+    <rect x="361" y="138" width="14" height="558" fill="#ffffff" />
+    <rect x="722" y="138" width="20" height="558" fill="#e2e8e4" />
+    <rect x="725" y="138" width="14" height="558" fill="#ffffff" />
+
+    <!-- Short Building Entrance Aprons -->
+    <line x1="336" y1="240" x2="368" y2="240" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+    <line x1="332" y1="455" x2="368" y2="455" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+    <line x1="346" y1="635" x2="368" y2="635" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+    <line x1="732" y1="185" x2="754" y2="185" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+
+    <!-- Diagonal Pedestrian Connectors to Central Plaza -->
+    <path d="M 368 300 L 500 364" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+    <path d="M 732 281 L 600 364" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+
+    <!-- Central Campus Plaza Roundabout -->
+    <circle cx="550" cy="364" r="56" fill="#e2e8e4" />
+    <circle cx="550" cy="364" r="50" fill="url(#plazaStone)" stroke="#d6d3c8" stroke-width="1.5" />
+    <circle cx="550" cy="364" r="22" fill="url(#waterPool)" stroke="#38bdf8" stroke-width="1.5" />
+    <circle cx="550" cy="364" r="8" fill="#ffffff" fill-opacity="0.85" />
+
+    <!-- Drop-off Plaza near Main Gate -->
+    <rect x="464" y="674" width="172" height="58" rx="18" fill="url(#plazaStone)" stroke="#d6d3c8" stroke-width="1.5" />
+  </g>
+
+  <!-- Decorative Parking & Pedestrian Paving Details -->
+  <g id="parking-zones" opacity="0.65">
+    <rect x="652" y="652" width="66" height="36" rx="6" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1" />
+    <path d="M 668 652 V 688 M 684 652 V 688 M 700 652 V 688" stroke="#ffffff" stroke-width="1.5" />
+    <rect x="382" y="652" width="66" height="36" rx="6" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1" />
+    <path d="M 398 652 V 688 M 414 652 V 688 M 430 652 V 688" stroke="#ffffff" stroke-width="1.5" />
+  </g>
+
+  <!-- ==================== 9 UIKA BOGOR BUILDINGS (DUMMY POSITIONS) ==================== -->
+
+  <!-- 1. GERBANG UTAMA UIKA BOGOR — Center (550, 710) -->
+  <g id="bldg-gate" filter="url(#bldgShadow)">
+    <rect x="486" y="690" width="128" height="40" rx="10" fill="#b45309" />
+    <rect x="492" y="695" width="116" height="30" rx="7" fill="#d97706" />
+    <!-- Gate Canopy & Columns -->
+    <rect x="506" y="701" width="88" height="18" rx="5" fill="#fef3c7" fill-opacity="0.9" />
+    <circle cx="498" cy="710" r="4" fill="#fffbeb" />
+    <circle cx="602" cy="710" r="4" fill="#fffbeb" />
+    <text x="550" y="713.5" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#78350f" letter-spacing="1">
+      GATE
+    </text>
+  </g>
+
+  <!-- 2. GEDUNG REKTORAT UIKA — Center (550, 500) -->
+  <g id="bldg-rek" filter="url(#bldgShadow)">
+    <!-- Architectural Wing Base -->
+    <path
+      d="M 452 464 H 648 A 12 12 0 0 1 660 476 V 526 A 12 12 0 0 1 648 538 H 604 V 524 H 496 V 538 H 452 A 12 12 0 0 1 440 526 V 476 A 12 12 0 0 1 452 464 Z"
+      fill="#064e3b"
+    />
+    <!-- Roof Ridge -->
+    <rect x="454" y="472" width="192" height="44" rx="8" fill="#065f46" />
+    <rect x="470" y="481" width="160" height="26" rx="5" fill="#047857" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.2" />
+    <!-- Central Skylight Accent -->
+    <rect x="520" y="485" width="60" height="18" rx="4" fill="#f59e0b" fill-opacity="0.28" stroke="#fbbf24" stroke-width="1" />
+    <text x="550" y="553" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#064e3b" letter-spacing="0.4">
+      GEDUNG REKTORAT
+    </text>
+  </g>
+
+  <!-- 3. FAKULTAS TEKNIK (FT) — Center (245, 225) -->
+  <g id="bldg-ft" filter="url(#bldgShadow)">
+    <!-- L-Shaped Engineering Complex -->
+    <path
+      d="M 164 176 H 326 A 10 10 0 0 1 336 186 V 264 A 10 10 0 0 1 326 274 H 236 V 242 H 164 A 10 10 0 0 1 154 232 V 186 A 10 10 0 0 1 164 176 Z"
+      fill="#1e3a8a"
+    />
+    <rect x="166" y="185" width="158" height="48" rx="6" fill="#1d4ed8" />
+    <rect x="246" y="226" width="78" height="38" rx="5" fill="#2563eb" />
+    <!-- Solar / Lab Roof Lines -->
+    <line x1="182" y1="198" x2="310" y2="198" stroke="#93c5fd" stroke-width="2" stroke-opacity="0.6" />
+    <line x1="182" y1="210" x2="310" y2="210" stroke="#93c5fd" stroke-width="2" stroke-opacity="0.6" />
+    <line x1="182" y1="222" x2="310" y2="222" stroke="#93c5fd" stroke-width="2" stroke-opacity="0.6" />
+    <text x="245" y="294" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#1e3a8a" letter-spacing="0.3">
+      FAKULTAS TEKNIK
+    </text>
+  </g>
+
+  <!-- 4. FAKULTAS KEGURUAN & ILMU PENDIDIKAN (FKIP) — Center (550, 215) -->
+  <g id="bldg-fkip" filter="url(#bldgShadow)">
+    <!-- U-Shaped Academic Hall -->
+    <rect x="454" y="170" width="192" height="90" rx="12" fill="#065f46" />
+    <rect x="464" y="179" width="172" height="72" rx="8" fill="#047857" />
+    <!-- Inner Courtyard -->
+    <rect x="514" y="198" width="72" height="34" rx="6" fill="#d1fae5" />
+    <circle cx="550" cy="215" r="9" fill="#10b981" fill-opacity="0.45" />
+    <text x="550" y="280" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#065f46" letter-spacing="0.3">
+      FKIP
+    </text>
+  </g>
+
+  <!-- 5. FAKULTAS EKONOMI & BISNIS (FEB) — Center (245, 455) -->
+  <g id="bldg-feb" filter="url(#bldgShadow)">
+    <rect x="160" y="410" width="170" height="90" rx="12" fill="#0c4a6e" />
+    <rect x="170" y="419" width="150" height="72" rx="8" fill="#0369a1" />
+    <!-- Roof Sections -->
+    <rect x="184" y="431" width="56" height="48" rx="5" fill="#0284c7" stroke="#7dd3fc" stroke-opacity="0.45" />
+    <rect x="250" y="431" width="56" height="48" rx="5" fill="#0284c7" stroke="#7dd3fc" stroke-opacity="0.45" />
+    <text x="245" y="520" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0c4a6e" letter-spacing="0.3">
+      FAKULTAS EKONOMI &amp; BISNIS
+    </text>
+  </g>
+
+  <!-- 6. FAKULTAS HUKUM (FH) — Center (265, 635) -->
+  <g id="bldg-fh" filter="url(#bldgShadow)">
+    <rect x="186" y="596" width="158" height="78" rx="11" fill="#881337" />
+    <rect x="195" y="604" width="140" height="62" rx="7" fill="#9f1239" />
+    <!-- Classical Symmetrical Roof Detail -->
+    <rect x="214" y="616" width="102" height="38" rx="5" fill="#be123c" stroke="#fda4af" stroke-opacity="0.45" />
+    <line x1="265" y1="604" x2="265" y2="666" stroke="#fecdd3" stroke-opacity="0.35" stroke-width="1.5" />
+    <text x="265" y="692" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#881337" letter-spacing="0.3">
+      FAKULTAS HUKUM
+    </text>
+  </g>
+
+  <!-- 7. FAKULTAS AGAMA ISLAM (FAI) — Center (845, 365) -->
+  <g id="bldg-fai" filter="url(#bldgShadow)">
+    <rect x="766" y="322" width="158" height="86" rx="12" fill="#14532d" />
+    <rect x="776" y="331" width="138" height="68" rx="8" fill="#15803d" />
+    <!-- Geometric Islamic Courtyard Roof Accent -->
+    <rect x="815" y="343" width="60" height="44" rx="6" fill="#16a34a" stroke="#bbf7d0" stroke-opacity="0.5" />
+    <polygon points="845,350 860,365 845,380 830,365" fill="#fef3c7" fill-opacity="0.45" />
+    <text x="845" y="427" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#14532d" letter-spacing="0.3">
+      FAKULTAS AGAMA ISLAM
+    </text>
+  </g>
+
+  <!-- 8. FAKULTAS ILMU KESEHATAN (FIKES) — Center (835, 185) -->
+  <g id="bldg-fikes" filter="url(#bldgShadow)">
+    <rect x="756" y="144" width="158" height="82" rx="12" fill="#115e59" />
+    <rect x="766" y="153" width="138" height="64" rx="8" fill="#0d9488" />
+    <!-- Clean Medical / Atrium Roof Detail -->
+    <rect x="786" y="165" width="98" height="40" rx="6" fill="#14b8a6" stroke="#99f6e4" stroke-opacity="0.55" />
+    <path d="M 835 174 V 196 M 824 185 H 846" stroke="#f0fdfa" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.8" />
+    <text x="835" y="245" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#115e59" letter-spacing="0.3">
+      FAKULTAS ILMU KESEHATAN
+    </text>
+  </g>
+
+  <!-- 9. MASJID RAYA AL-HIJRI 2 (LANDMARK) — Center (835, 575) -->
+  <g id="bldg-msj" filter="url(#bldgShadow)">
+    <!-- Outer Mosque Terrace -->
+    <rect x="765" y="513" width="140" height="124" rx="22" fill="#134e4a" />
+    <rect x="774" y="522" width="122" height="106" rx="16" fill="#0f766e" />
+    <!-- Corner Minaret Tops -->
+    <circle cx="786" cy="534" r="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+    <circle cx="884" cy="534" r="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+    <circle cx="786" cy="616" r="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+    <circle cx="884" cy="616" r="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+    <!-- Octagonal Dome Base -->
+    <polygon
+      points="817,539 853,539 871,557 871,593 853,611 817,611 799,593 799,557"
+      fill="#14b8a6"
+      stroke="#99f6e4"
+      stroke-width="1.5"
+    />
+    <!-- Main Golden-Emerald Dome -->
+    <circle cx="835" cy="575" r="28" fill="#d97706" stroke="#fef3c7" stroke-width="2" />
+    <circle cx="835" cy="575" r="16" fill="#f59e0b" />
+    <circle cx="835" cy="575" r="5" fill="#fffbeb" />
+    <text x="835" y="656" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#134e4a" letter-spacing="0.3">
+      MASJID RAYA AL-HIJRI 2
+    </text>
+  </g>
+
+  <!-- Stylized Top-View Tree Clusters -->
+  <g id="campus-trees" filter="url(#treeShadow)">
+    <!-- North-West Trees -->
+    <circle cx="110" cy="118" r="16" fill="#34a875" />
+    <circle cx="128" cy="108" r="12" fill="#52bd8c" />
+    <circle cx="384" cy="112" r="15" fill="#34a875" />
+    <circle cx="404" cy="118" r="11" fill="#52bd8c" />
+
+    <!-- North-East Trees -->
+    <circle cx="708" cy="114" r="15" fill="#34a875" />
+    <circle cx="726" cy="108" r="11" fill="#52bd8c" />
+    <circle cx="964" cy="114" r="16" fill="#34a875" />
+    <circle cx="980" cy="130" r="12" fill="#52bd8c" />
+
+    <!-- Central Courtyard Trees -->
+    <circle cx="424" cy="414" r="14" fill="#34a875" />
+    <circle cx="440" cy="404" r="10" fill="#52bd8c" />
+    <circle cx="676" cy="414" r="14" fill="#34a875" />
+    <circle cx="660" cy="404" r="10" fill="#52bd8c" />
+
+    <!-- West & East Edge Trees -->
+    <circle cx="96" cy="396" r="15" fill="#34a875" />
+    <circle cx="102" cy="488" r="14" fill="#52bd8c" />
+    <circle cx="112" cy="642" r="16" fill="#34a875" />
+    <circle cx="994" cy="348" r="16" fill="#34a875" />
+    <circle cx="986" cy="422" r="13" fill="#52bd8c" />
+    <circle cx="952" cy="642" r="16" fill="#34a875" />
+    <circle cx="970" cy="628" r="12" fill="#52bd8c" />
+
+    <!-- Entrance Promenade Trees -->
+    <circle cx="424" cy="622" r="13" fill="#34a875" />
+    <circle cx="676" cy="622" r="13" fill="#34a875" />
+    <circle cx="436" cy="706" r="12" fill="#52bd8c" />
+    <circle cx="664" cy="706" r="12" fill="#52bd8c" />
+  </g>
+
+  <!-- Subtle Watermark Title (Top-Left inside Map Canvas) -->
+  <g id="map-watermark" opacity="0.72">
+    <text x="72" y="84" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#065f46" letter-spacing="1.8">
+      UNIVERSITAS IBN KHALDUN BOGOR
+    </text>
+    <text x="72" y="100" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#475569" letter-spacing="0.6">
+      DENAH ILUSTRASI DUMMY • ORIENTASI UTARA DI ATAS (NORTH-UP)
+    </text>
+  </g>
+
+  <!-- North Compass Indicator (Top-Right inside Map Canvas) -->
+  <g id="north-compass" transform="translate(1002, 92)">
+    <circle cx="0" cy="0" r="24" fill="#ffffff" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="1.5" />
+    <polygon points="0,-16 5,0 0,-3 -5,0" fill="#065f46" />
+    <polygon points="0,16 5,0 0,3 -5,0" fill="#cbd5e1" />
+    <circle cx="0" cy="0" r="2.2" fill="#d97706" />
+    <text x="0" y="-29" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#065f46">
+      U
+    </text>
+  </g>
+</svg>
