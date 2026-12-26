@@ -1,7 +1,7 @@
 // ============================================================================
 // GRAPH JALUR PEJALAN KAKI ASLI — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
 // ============================================================================
-// 44 nodes (9 pintu masuk gedung + 35 persimpangan J1–J35) dan 45 bidirectional
+// 49 nodes (11 pintu masuk lokasi + 38 persimpangan J1–J38) dan 50 bidirectional
 // edges jalur pejalan kaki kawasan kampus Universitas Ibn Khaldun Bogor.
 // ============================================================================
 
@@ -9,12 +9,12 @@ export const DEFAULT_START_NODE_ID = 'n-gate'
 
 export const CAMPUS_GRAPH = {
   nodes: [
-    // ==================== 9 BUILDING ENTRY NODES ====================
+    // ==================== 11 BUILDING ENTRY NODES ====================
     {
       id: 'n-gate',
       label: 'Gerbang Utama UIKA Bogor',
       type: 'gate',
-      coords: [-6.561223, 106.792057],
+      coords: [-6.561255, 106.792051],
       buildingId: 'gerbang-utama',
     },
     {
@@ -73,8 +73,22 @@ export const CAMPUS_GRAPH = {
       coords: [-6.561275, 106.792613],
       buildingId: 'masjid-al-hijri-2',
     },
+    {
+      id: 'n-ktn',
+      label: 'Kantin UIKA',
+      type: 'building',
+      coords: [-6.561206, 106.792869],
+      buildingId: 'kantin',
+    },
+    {
+      id: 'n-perpus',
+      label: 'Perpustakaan UIKA',
+      type: 'building',
+      coords: [-6.560637, 106.792905],
+      buildingId: 'perpustakaan-uika',
+    },
 
-    // ==================== 35 JUNCTION NODES (J1–J35) ====================
+    // ==================== 38 JUNCTION NODES (J1–J38) ====================
     { id: 'J1', label: 'Persimpangan J1', type: 'junction', coords: [-6.561246, 106.792055] },
     { id: 'J2', label: 'Persimpangan J2', type: 'junction', coords: [-6.56105, 106.792122] },
     { id: 'J3', label: 'Persimpangan J3', type: 'junction', coords: [-6.560837, 106.792191] },
@@ -89,7 +103,7 @@ export const CAMPUS_GRAPH = {
     { id: 'J12', label: 'Persimpangan J12', type: 'junction', coords: [-6.56126, 106.792562] },
     { id: 'J13', label: 'Persimpangan J13', type: 'junction', coords: [-6.560715, 106.79255] },
     { id: 'J14', label: 'Persimpangan J14', type: 'junction', coords: [-6.560635, 106.792692] },
-    { id: 'J15', label: 'Persimpangan J15', type: 'junction', coords: [-6.560613, 106.792825] },
+    { id: 'J15', label: 'Persimpangan J15', type: 'junction', coords: [-6.560575, 106.792831] },
     { id: 'J16', label: 'Persimpangan J16', type: 'junction', coords: [-6.560464, 106.79292] },
     { id: 'J17', label: 'Persimpangan J17', type: 'junction', coords: [-6.560449, 106.793206] },
     { id: 'J18', label: 'Persimpangan J18', type: 'junction', coords: [-6.559978, 106.793364] },
@@ -110,9 +124,12 @@ export const CAMPUS_GRAPH = {
     { id: 'J33', label: 'Persimpangan J33', type: 'junction', coords: [-6.558556, 106.792238] },
     { id: 'J34', label: 'Persimpangan J34', type: 'junction', coords: [-6.558537, 106.793036] },
     { id: 'J35', label: 'Persimpangan J35', type: 'junction', coords: [-6.558673, 106.79302] },
+    { id: 'J36', label: 'Persimpangan J36', type: 'junction', coords: [-6.561361, 106.792757] },
+    { id: 'J37', label: 'Persimpangan J37', type: 'junction', coords: [-6.561233, 106.792845] },
+    { id: 'J38', label: 'Persimpangan J38', type: 'junction', coords: [-6.56062, 106.792909] },
   ],
 
-  // 45 Bidirectional Edges
+  // 50 Bidirectional Edges
   edges: [
     ['n-gate', 'J1'],
     ['n-rek', 'J11'],
@@ -123,6 +140,8 @@ export const CAMPUS_GRAPH = {
     ['n-fai', 'J27'],
     ['n-fikes', 'J33'],
     ['n-msj', 'J12'],
+    ['n-ktn', 'J37'],
+    ['n-perpus', 'J38'],
     ['J1', 'J2'],
     ['J2', 'J3'],
     ['J3', 'J4'],
@@ -159,6 +178,9 @@ export const CAMPUS_GRAPH = {
     ['J30', 'J29'],
     ['J29', 'J28'],
     ['J28', 'J24'],
+    ['J12', 'J36'],
+    ['J36', 'J37'],
+    ['J15', 'J38'],
   ],
 }
 

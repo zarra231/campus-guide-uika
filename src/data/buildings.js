@@ -1,5 +1,5 @@
 // ============================================================================
-// DATA 9 LOKASI GEDUNG — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
+// DATA 11 LOKASI GEDUNG & FASILITAS — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
 // ============================================================================
 // Seluruh koordinat `coords: [lat, lng]` adalah koordinat GPS asli UIKA Bogor.
 // Foto gedung opsional dapat diletakkan di `public/assets/buildings/<id>.jpg`.
@@ -10,6 +10,7 @@ export const BUILDING_CATEGORIES = [
   { id: 'fakultas', label: 'Fakultas' },
   { id: 'administrasi', label: 'Administrasi' },
   { id: 'ibadah', label: 'Ibadah' },
+  { id: 'fasilitas', label: 'Fasilitas' },
 ]
 
 export const BUILDINGS = [
@@ -22,7 +23,7 @@ export const BUILDINGS = [
     filterGroup: 'administrasi',
     iconType: 'gate',
     color: '#d97706',
-    coords: [-6.561223, 106.792057],
+    coords: [-6.561255, 106.792051],
     isPriorityStart: true,
     floors: 'Area Gerbang Utama',
     description:
@@ -229,6 +230,54 @@ export const BUILDINGS = [
       label: 'Masjid Raya Al-Hijri 2',
       accentFrom: '#134e4a',
       accentTo: '#d97706',
+    },
+  },
+  {
+    id: 'kantin',
+    code: 'KTN',
+    entryNodeId: 'n-ktn',
+    name: 'Kantin UIKA',
+    category: 'Fasilitas',
+    filterGroup: 'fasilitas',
+    iconType: 'facility',
+    color: '#7c3aed',
+    coords: [-6.561206, 106.792869],
+    floors: '1 Lantai',
+    description:
+      'Area kantin kampus tempat mahasiswa, dosen, dan pengunjung bersantai serta membeli makanan dan minuman.',
+    facilities: [
+      'Aneka Makanan & Minuman',
+      'Area Duduk',
+      'Tempat Istirahat',
+    ],
+    imagePlaceholder: {
+      label: 'Kantin UIKA',
+      accentFrom: '#5b21b6',
+      accentTo: '#7c3aed',
+    },
+  },
+  {
+    id: 'perpustakaan-uika',
+    code: 'PERPUS',
+    entryNodeId: 'n-perpus',
+    name: 'Perpustakaan UIKA',
+    category: 'Fasilitas',
+    filterGroup: 'fasilitas',
+    iconType: 'facility',
+    color: '#7c3aed',
+    coords: [-6.560637, 106.792905],
+    floors: '2 Lantai',
+    description:
+      'Perpustakaan kampus UIKA Bogor yang menyediakan koleksi buku referensi, jurnal, dan ruang baca mahasiswa.',
+    facilities: [
+      'Koleksi Buku & Jurnal',
+      'Ruang Baca',
+      'Akses Wi-Fi Kampus',
+    ],
+    imagePlaceholder: {
+      label: 'Perpustakaan UIKA',
+      accentFrom: '#4c1d95',
+      accentTo: '#7c3aed',
     },
   },
 ]

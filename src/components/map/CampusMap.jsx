@@ -28,6 +28,8 @@ function getCategoryIconSvg(iconType) {
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1"/></svg>'
     case 'gate':
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M9 21v-8a3 3 0 0 1 6 0v8"/></svg>'
+    case 'facility':
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>'
     case 'faculty':
     default:
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>'
@@ -152,6 +154,7 @@ export default function CampusMap({
   hasBottomSheet = false,
   // Optional Developer Coordinate Picker props
   isPickerEnabled = false,
+  pickerBuildings = allBuildings,
   pickerData = null,
   pickerActiveBuildingId = null,
   pickerEdgeStartId = null,
@@ -971,7 +974,7 @@ export default function CampusMap({
       marker.addTo(pickerGroup)
     })
 
-    allBuildings.forEach((building) => {
+    pickerBuildings.forEach((building) => {
       const coords = buildingsCoords[building.id]
       if (!Array.isArray(coords) || coords.length !== 2) return
 
@@ -1009,7 +1012,7 @@ export default function CampusMap({
     mapInstance,
     isPickerEnabled,
     pickerData,
-    allBuildings,
+    pickerBuildings,
     pickerActiveBuildingId,
     pickerEdgeStartId,
   ])

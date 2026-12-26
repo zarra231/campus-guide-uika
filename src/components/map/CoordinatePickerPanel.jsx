@@ -10,6 +10,7 @@ import {
   GitBranch,
   Link2,
   MapPin,
+  Plus,
   PlusCircle,
   RotateCcw,
   Trash2,
@@ -17,7 +18,14 @@ import {
   X,
 } from 'lucide-react'
 import { PICKER_EXTRA_TILE_SOURCES } from '../../data/campusConfig'
-import { formatPickerExportJson } from '../../data/pickerStorage'
+import {
+  PICKER_LOCATION_CATEGORIES,
+  buildCustomBuildingEntry,
+  formatPickerExportJson,
+  getPickerCategoryMeta,
+  sanitizeLocationCode,
+  slugifyLocationName,
+} from '../../data/pickerStorage'
 
 export default function CoordinatePickerPanel({
   buildings,
@@ -32,6 +40,8 @@ export default function CoordinatePickerPanel({
   onCancelEdgeStart,
   canUndo,
   onUndo,
+  onAddCustomBuilding,
+  onDeleteCustomBuilding,
   onDeleteBuildingCoord,
   onDeleteJunction,
   onDeleteEdge,
@@ -44,6 +54,11 @@ export default function CoordinatePickerPanel({
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newCode, setNewCode] = useState('')
+  const [newCategory, setNewCategory] = useState('Fasilitas')
+  const [formError, setFormError] = useState('')
 
   const filledBuildingCount = buildings.filter((b) =>
     Array.isArray(pickerData.buildingsCoords[b.id])
@@ -118,15 +133,59 @@ export default function CoordinatePickerPanel({
     onResetAll?.()
   }
 
+  const handleOpenAddForm = () => {
+    setFormError('')
+    setIsAddFormOpen(true)
+  }
+
+  const handleCancelAddForm = () => {
+    setIsAddFormOpen(false)
+    setNewName('')
+    setNewCode('')
+    setNewCategory('Fasilitas')
+    setFormError('')
+  }
+
+  const handleSubmitNewLocation = (event) => {
+    event.preventDefault()
+    const trimmedName = newName.trim()
+    const cleanCode = sanitizeLocationCode(newCode)
+
+    if (!trimmedName) {
+      setFormError('Nama lokasi wajib diisi.')
+      return
+    }
+    if (!cleanCode) {
+      setFormError('Kode singkat wajib diisi (1–6 huruf/angka).')
+      return
+    }
+
+    const created = buildCustomBuildingEntry({
+      name: trimmedName,
+      code: cleanCode,
+      category: newCategory,
+      existingBuildings: buildings,
+    })
+
+    onAddCustomBuilding?.(created)
+    handleCancelAddForm()
+  }
+
+  const previewCategoryMeta = getPickerCategoryMeta(newCategory)
+  const previewSlug = newName.trim() ? slugifyLocationName(newName) : 'slug-otomatis'
+  const previewCode = sanitizeLocationCode(newCode)
+  const previewEntryNode = `n-${(previewCode || previewSlug).toLowerCase()}`
+
   const hasAnyData =
     filledBuildingCount > 0 ||
+    (pickerData.customBuildings?.length || 0) > 0 ||
     pickerData.junctionNodes.length > 0 ||
     pickerData.edges.length > 0
 
   return (
     <section
       aria-label="Developer Coordinate Picker"
-      className="pointer-events-auto flex max-h-[calc(100vh-110px)] w-full flex-col overflow-hidden rounded-2xl border border-emerald-800/20 bg-white/97 shadow-2xl shadow-emerald-950/20 backdrop-blur-md"
+      className="pointer-events-auto flex max-h-[calc(100dvh-110px)] w-full flex-col overflow-hidden rounded-2xl border border-emerald-800/20 bg-white/97 shadow-2xl shadow-emerald-950/20 backdrop-blur-md"
     >
       {/* Header Bar */}
       <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-emerald-950 to-emerald-800 px-3.5 py-2.5 text-white">
@@ -139,7 +198,7 @@ export default function CoordinatePickerPanel({
               Coordinate Picker
             </h2>
             <p className="truncate text-[10px] text-emerald-200">
-              {filledBuildingCount}/{totalBuildings} gedung •{' '}
+              {filledBuildingCount}/{totalBuildings} lokasi •{' '}
               {pickerData.junctionNodes.length} simpang •{' '}
               {pickerData.edges.length} jalur
             </p>
@@ -217,15 +276,8 @@ export default function CoordinatePickerPanel({
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
-              <span>9 Gedung</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                  filledBuildingCount === totalBuildings
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-slate-200/80 text-slate-700'
-                }`}
-              >
-                {filledBuildingCount}/{totalBuildings}
+              <span>
+                Lokasi ({filledBuildingCount}/{totalBuildings})
               </span>
             </button>
 
@@ -246,14 +298,14 @@ export default function CoordinatePickerPanel({
             </button>
           </div>
 
-          {/* ==================== TAB 1: 9 GEDUNG UIKA ==================== */}
+          {/* ==================== TAB 1: LOKASI UIKA (DINAMIS) ==================== */}
           {activeTab === 'buildings' && (
             <div className="flex min-h-0 flex-1 flex-col">
-              {/* Progress + Active Target Instruction */}
+              {/* Progress + Active Target Instruction + Add New Location */}
               <div className="shrink-0 space-y-2 border-b border-slate-100 px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-semibold text-slate-600">
-                    Progres Koordinat Gedung
+                    Progres Koordinat Lokasi
                   </span>
                   <span className="font-bold text-emerald-800">
                     {filledBuildingCount} / {totalBuildings} terisi
@@ -273,24 +325,155 @@ export default function CoordinatePickerPanel({
                       {activeTargetBuilding.code} — {activeTargetBuilding.name}
                     </span>
                     <p className="mt-0.5 text-[10px] text-emerald-800/90">
-                      Klik pintu masuk gedung ini pada peta satelit (pin bisa
+                      Klik pintu masuk lokasi ini pada peta satelit (pin bisa
                       digeser untuk presisi).
                     </p>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] font-medium text-emerald-900">
-                    Semua 9 gedung sudah terisi! Klik salah satu baris untuk
-                    memperbarui posisinya.
+                    Semua {totalBuildings} lokasi sudah terisi! Klik salah satu
+                    baris untuk memperbarui posisinya atau tambah lokasi baru.
                   </div>
+                )}
+
+                {/* Add Custom Location Trigger / Mini Form */}
+                {!isAddFormOpen ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddForm}
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-600/45 bg-emerald-50/50 px-3 py-2 text-xs font-semibold text-emerald-900 transition-colors hover:border-emerald-700 hover:bg-emerald-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Tambah Lokasi Baru</span>
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={handleSubmitNewLocation}
+                    className="space-y-2 rounded-xl border border-emerald-300/80 bg-slate-50/95 p-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-emerald-950">
+                        Tambah Lokasi Baru
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCancelAddForm}
+                        aria-label="Tutup form tambah lokasi"
+                        className="cursor-pointer rounded-md p-0.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="picker-new-name"
+                        className="mb-0.5 block text-[10px] font-semibold text-slate-600"
+                      >
+                        Nama Lokasi
+                      </label>
+                      <input
+                        id="picker-new-name"
+                        type="text"
+                        value={newName}
+                        onChange={(event) => {
+                          setNewName(event.target.value)
+                          if (formError) setFormError('')
+                        }}
+                        placeholder="cth. Perpustakaan Pusat UIKA"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label
+                          htmlFor="picker-new-code"
+                          className="mb-0.5 block text-[10px] font-semibold text-slate-600"
+                        >
+                          Kode (maks 6)
+                        </label>
+                        <input
+                          id="picker-new-code"
+                          type="text"
+                          maxLength={6}
+                          value={newCode}
+                          onChange={(event) => {
+                            setNewCode(sanitizeLocationCode(event.target.value))
+                            if (formError) setFormError('')
+                          }}
+                          placeholder="PERPUS"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-bold tracking-wider uppercase text-slate-800 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="picker-new-category"
+                          className="mb-0.5 block text-[10px] font-semibold text-slate-600"
+                        >
+                          Kategori
+                        </label>
+                        <select
+                          id="picker-new-category"
+                          value={newCategory}
+                          onChange={(event) => setNewCategory(event.target.value)}
+                          className="w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none"
+                        >
+                          {PICKER_LOCATION_CATEGORIES.map((cat) => (
+                            <option key={cat.value} value={cat.value}>
+                              {cat.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1 text-[10px] text-slate-500 ring-1 ring-slate-200/80">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-mono">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: previewCategoryMeta.color }}
+                        />
+                        <span className="truncate">{previewSlug}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-emerald-700">
+                        {previewEntryNode}
+                      </span>
+                    </div>
+
+                    {formError && (
+                      <p className="text-[11px] font-semibold text-rose-600">
+                        {formError}
+                      </p>
+                    )}
+
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      <button
+                        type="submit"
+                        className="flex-1 cursor-pointer rounded-lg bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-900"
+                      >
+                        Simpan Lokasi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelAddForm}
+                        className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
 
-              {/* Scrollable List of 9 Buildings */}
+              {/* Scrollable List of All Locations (Built-in + Custom) */}
               <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto p-1.5">
                 {buildings.map((building) => {
                   const coords = pickerData.buildingsCoords[building.id]
                   const isFilled = Array.isArray(coords)
                   const isSelected = activeBuildingId === building.id
+                  const isCustom = Boolean(building.isCustom)
 
                   return (
                     <li key={building.id} className="py-0.5">
@@ -307,16 +490,23 @@ export default function CoordinatePickerPanel({
                           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
                         >
                           <span
-                            className="inline-flex w-11 shrink-0 items-center justify-center rounded-lg py-1 text-[10px] font-bold tracking-wider text-white"
+                            className="inline-flex w-12 shrink-0 items-center justify-center rounded-lg py-1 text-[10px] font-bold tracking-wider text-white"
                             style={{ backgroundColor: building.color }}
                           >
                             {building.code}
                           </span>
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-slate-800">
-                              {building.name}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-xs font-semibold text-slate-800">
+                                {building.name}
+                              </p>
+                              {isCustom && (
+                                <span className="shrink-0 rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700">
+                                  Baru
+                                </span>
+                              )}
+                            </div>
                             {isFilled ? (
                               <p className="truncate font-mono text-[10px] text-emerald-700">
                                 {coords[0].toFixed(6)}, {coords[1].toFixed(6)}
@@ -331,28 +521,15 @@ export default function CoordinatePickerPanel({
 
                         <div className="flex shrink-0 items-center gap-1">
                           {isFilled ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onPanToCoords?.(coords)}
-                                title={`Fokus ke ${building.code}`}
-                                aria-label={`Fokus ke ${building.name}`}
-                                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-100"
-                              >
-                                <MapPin className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onDeleteBuildingCoord?.(building.id)
-                                }
-                                title={`Hapus koordinat ${building.code}`}
-                                aria-label={`Hapus koordinat ${building.name}`}
-                                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => onPanToCoords?.(coords)}
+                              title={`Fokus ke ${building.code}`}
+                              aria-label={`Fokus ke ${building.name}`}
+                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <MapPin className="h-3.5 w-3.5" />
+                            </button>
                           ) : (
                             <span
                               className={`h-2 w-2 rounded-full ${
@@ -361,6 +538,34 @@ export default function CoordinatePickerPanel({
                                   : 'bg-slate-300'
                               }`}
                             />
+                          )}
+
+                          {isCustom ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onDeleteCustomBuilding?.(building.id)
+                              }
+                              title={`Hapus lokasi baru ${building.code}`}
+                              aria-label={`Hapus lokasi baru ${building.name}`}
+                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          ) : (
+                            isFilled && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onDeleteBuildingCoord?.(building.id)
+                                }
+                                title={`Kosongkan koordinat ${building.code}`}
+                                aria-label={`Kosongkan koordinat ${building.name}`}
+                                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )
                           )}
                         </div>
                       </div>

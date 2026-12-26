@@ -118,9 +118,10 @@ export default function App() {
   const [pickerTab, setPickerTab] = useState('buildings')
   const [pickerActiveBuildingId, setPickerActiveBuildingId] = useState(() => {
     const initial = loadPickerDataFromStorage()
+    const combinedInitial = [...BUILDINGS, ...(initial.customBuildings || [])]
     return (
-      getNextUnfilledBuildingId(BUILDINGS, initial.buildingsCoords) ||
-      BUILDINGS[0]?.id ||
+      getNextUnfilledBuildingId(combinedInitial, initial.buildingsCoords) ||
+      combinedInitial[0]?.id ||
       null
     )
   })
@@ -148,6 +149,15 @@ export default function App() {
   )
 
   const geolocation = useGeolocation({ onPosition: handleGpsPositionUpdate })
+
+  // Combined picker locations: built-in UIKA buildings + unique user-added custom locations
+  const pickerBuildings = useMemo(() => {
+    const builtInIds = new Set(BUILDINGS.map((b) => b.id))
+    const uniqueCustom = (pickerData.customBuildings || []).filter(
+      (b) => !builtInIds.has(b.id)
+    )
+    return [...BUILDINGS, ...uniqueCustom]
+  }, [pickerData.customBuildings])
 
   // Filtered buildings based on horizontal category chips
   const visibleBuildings = useMemo(() => {
@@ -561,8 +571,9 @@ export default function App() {
             ...prev.buildingsCoords,
             [pickerActiveBuildingId]: coords,
           }
+          const combined = [...BUILDINGS, ...(prev.customBuildings || [])]
           const nextTarget = getNextUnfilledBuildingId(
-            BUILDINGS,
+            combined,
             nextBuildingsCoords,
             pickerActiveBuildingId
           )
@@ -599,7 +610,7 @@ export default function App() {
       if (!isPickerEnabled) return
 
       if (pickerTab === 'buildings') {
-        if (BUILDINGS.some((b) => b.id === nodeId)) {
+        if (pickerBuildings.some((b) => b.id === nodeId)) {
           setPickerActiveBuildingId(nodeId)
         }
         return
@@ -629,10 +640,48 @@ export default function App() {
     [
       isPickerEnabled,
       pickerTab,
+      pickerBuildings,
       pickerGraphTool,
       pickerEdgeStartId,
       commitPickerChange,
     ]
+  )
+
+  const handleAddCustomBuilding = useCallback(
+    (newBuilding) => {
+      commitPickerChange((prev) => ({
+        ...prev,
+        customBuildings: [...(prev.customBuildings || []), newBuilding],
+      }))
+      setPickerTab('buildings')
+      setPickerActiveBuildingId(newBuilding.id)
+    },
+    [commitPickerChange]
+  )
+
+  const handleDeleteCustomBuilding = useCallback(
+    (buildingId) => {
+      commitPickerChange((prev) => {
+        const nextBuildingsCoords = { ...prev.buildingsCoords }
+        delete nextBuildingsCoords[buildingId]
+        const nextCustomBuildings = (prev.customBuildings || []).filter(
+          (item) => item.id !== buildingId
+        )
+        return {
+          ...prev,
+          customBuildings: nextCustomBuildings,
+          buildingsCoords: nextBuildingsCoords,
+          edges: prev.edges.filter(
+            ([a, b]) => a !== buildingId && b !== buildingId
+          ),
+        }
+      })
+      if (pickerEdgeStartId === buildingId) setPickerEdgeStartId(null)
+      if (pickerActiveBuildingId === buildingId) {
+        setPickerActiveBuildingId(BUILDINGS[0]?.id || null)
+      }
+    },
+    [commitPickerChange, pickerEdgeStartId, pickerActiveBuildingId]
   )
 
   const handlePickerBuildingDrag = useCallback(
@@ -1036,6 +1085,7 @@ export default function App() {
         onFollowUserChange={setFollowUser}
         hasBottomSheet={hasMobileBottomSheet}
         isPickerEnabled={isPickerEnabled}
+        pickerBuildings={pickerBuildings}
         pickerData={pickerData}
         pickerActiveBuildingId={pickerActiveBuildingId}
         pickerEdgeStartId={pickerEdgeStartId}
@@ -1089,7 +1139,7 @@ export default function App() {
         {/* Active Panel: Dev Picker OR NavigationPanel OR BuildingDetailCard */}
         {isPickerEnabled ? (
           <CoordinatePickerPanel
-            buildings={BUILDINGS}
+            buildings={pickerBuildings}
             pickerData={pickerData}
             activeTab={pickerTab}
             onChangeTab={(tab) => {
@@ -1107,6 +1157,8 @@ export default function App() {
             onCancelEdgeStart={() => setPickerEdgeStartId(null)}
             canUndo={pickerHistory.length > 0}
             onUndo={handleUndoPicker}
+            onAddCustomBuilding={handleAddCustomBuilding}
+            onDeleteCustomBuilding={handleDeleteCustomBuilding}
             onDeleteBuildingCoord={handleDeleteBuildingCoord}
             onDeleteJunction={handleDeleteJunction}
             onDeleteEdge={handleDeleteEdge}
