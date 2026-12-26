@@ -381,7 +381,7 @@ export default function CoordinatePickerPanel({
                           if (formError) setFormError('')
                         }}
                         placeholder="cth. Perpustakaan Pusat UIKA"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none md:text-xs"
                       />
                     </div>
 
@@ -403,7 +403,7 @@ export default function CoordinatePickerPanel({
                             if (formError) setFormError('')
                           }}
                           placeholder="PERPUS"
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-bold tracking-wider uppercase text-slate-800 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-base font-bold tracking-wider uppercase text-slate-800 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none md:text-xs"
                         />
                       </div>
 
@@ -418,7 +418,7 @@ export default function CoordinatePickerPanel({
                           id="picker-new-category"
                           value={newCategory}
                           onChange={(event) => setNewCategory(event.target.value)}
-                          className="w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none"
+                          className="w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-base font-medium text-slate-800 focus:border-emerald-600 focus:outline-none md:text-xs"
                         >
                           {PICKER_LOCATION_CATEGORIES.map((cat) => (
                             <option key={cat.value} value={cat.value}>

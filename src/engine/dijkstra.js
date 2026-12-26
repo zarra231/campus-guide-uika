@@ -46,7 +46,15 @@ export function buildAdjacencyList(graph = CAMPUS_GRAPH) {
  * @returns {{ node: object, distanceMeters: number } | null}
  */
 export function findNearestNode(coords, graph = CAMPUS_GRAPH) {
-  if (!Array.isArray(coords) || !graph?.nodes?.length) return null
+  if (
+    !Array.isArray(coords) ||
+    coords.length < 2 ||
+    !Number.isFinite(coords[0]) ||
+    !Number.isFinite(coords[1]) ||
+    !graph?.nodes?.length
+  ) {
+    return null
+  }
 
   let nearestNode = null
   let minDistance = Infinity

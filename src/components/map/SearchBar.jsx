@@ -8,7 +8,7 @@ export default function SearchBar({
   onSelectBuilding,
   activeCategory = 'all',
   onChangeCategory,
-  placeholder = 'Cari fakultas, gedung, atau masjid UIKA...',
+  placeholder = 'Cari gedung, fakultas, kantin, atau perpus...',
 }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
@@ -73,7 +73,7 @@ export default function SearchBar({
         {/* Compact Brand Emblem */}
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-900 to-emerald-700 text-amber-300 shadow-xs"
-          title="CampusGuide — Universitas Ibn Khaldun Bogor"
+          title="ARahin — Navigasi AR Kampus UIKA Bogor"
         >
           <Compass className="h-4.5 w-4.5" strokeWidth={2.3} />
         </div>
@@ -94,7 +94,7 @@ export default function SearchBar({
             aria-label="Cari gedung kampus UIKA Bogor"
             aria-expanded={isOpen}
             aria-autocomplete="list"
-            className="w-full bg-transparent text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent text-base font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none md:text-[13px]"
           />
         </div>
 
@@ -108,8 +108,14 @@ export default function SearchBar({
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <span className="hidden shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold tracking-wide text-emerald-800 sm:inline-block">
-            UIKA
+          <span
+            aria-label="ARahin"
+            className="font-heading shrink-0 rounded-lg bg-slate-100/90 px-2 py-1 text-[11px] leading-none"
+          >
+            <span className="font-extrabold tracking-tight text-emerald-700">
+              AR
+            </span>
+            <span className="font-bold text-slate-900">ahin</span>
           </span>
         )}
       </div>

@@ -94,7 +94,7 @@ export default function App() {
   // Location Mode ('simulation' | 'gps')
   const [locationMode, setLocationMode] = useState('simulation')
 
-  // CampusGuide Navigation & Routing state
+  // ARahin Navigation & Routing state
   const [selectedBuildingId, setSelectedBuildingId] = useState(null)
   const [manualStartNodeId, setManualStartNodeId] = useState(
     DEFAULT_START_NODE_ID
@@ -118,7 +118,11 @@ export default function App() {
   const [pickerTab, setPickerTab] = useState('buildings')
   const [pickerActiveBuildingId, setPickerActiveBuildingId] = useState(() => {
     const initial = loadPickerDataFromStorage()
-    const combinedInitial = [...BUILDINGS, ...(initial.customBuildings || [])]
+    const builtInIds = new Set(BUILDINGS.map((b) => b.id))
+    const uniqueCustom = (initial.customBuildings || []).filter(
+      (b) => !builtInIds.has(b.id)
+    )
+    const combinedInitial = [...BUILDINGS, ...uniqueCustom]
     return (
       getNextUnfilledBuildingId(combinedInitial, initial.buildingsCoords) ||
       combinedInitial[0]?.id ||
@@ -131,6 +135,11 @@ export default function App() {
   const [pickerFocusRequest, setPickerFocusRequest] = useState(null)
 
   const simulationIntervalRef = useRef(null)
+  const simulationProgressRef = useRef(0)
+
+  useEffect(() => {
+    simulationProgressRef.current = simulationProgress
+  }, [simulationProgress])
 
   const handleGpsPositionUpdate = useCallback(
     (nextCoords) => {
@@ -277,19 +286,19 @@ export default function App() {
       (speedMps * (SIMULATION_TICK_MS / 1000)) / totalDistance
 
     simulationIntervalRef.current = window.setInterval(() => {
-      setSimulationProgress((prev) => {
-        const next = Math.min(1, prev + deltaRatioPerTick)
-        const nextCoords = interpolatePositionAlongRoute(
-          activeRoute.coordinates,
-          next
-        )
-        const evalNext = evaluateNavigationProgress(nextCoords, activeRoute, 1)
+      const next = Math.min(1, simulationProgressRef.current + deltaRatioPerTick)
+      simulationProgressRef.current = next
+      setSimulationProgress(next)
 
-        if (next >= 1 || evalNext?.isArrived) {
-          setIsSimulationPlaying(false)
-        }
-        return next
-      })
+      const nextCoords = interpolatePositionAlongRoute(
+        activeRoute.coordinates,
+        next
+      )
+      const evalNext = evaluateNavigationProgress(nextCoords, activeRoute, 1)
+
+      if (next >= 1 || evalNext?.isArrived) {
+        setIsSimulationPlaying(false)
+      }
     }, SIMULATION_TICK_MS)
 
     return () => {
@@ -354,6 +363,11 @@ export default function App() {
     (nextMode) => {
       if (nextMode === locationMode) return
 
+      if (simulationIntervalRef.current) {
+        window.clearInterval(simulationIntervalRef.current)
+        simulationIntervalRef.current = null
+      }
+      simulationProgressRef.current = 0
       setLocationMode(nextMode)
       setIsSimulationPlaying(false)
       setSimulationProgress(0)
@@ -571,7 +585,11 @@ export default function App() {
             ...prev.buildingsCoords,
             [pickerActiveBuildingId]: coords,
           }
-          const combined = [...BUILDINGS, ...(prev.customBuildings || [])]
+          const builtInIds = new Set(BUILDINGS.map((b) => b.id))
+          const uniqueCustom = (prev.customBuildings || []).filter(
+            (b) => !builtInIds.has(b.id)
+          )
+          const combined = [...BUILDINGS, ...uniqueCustom]
           const nextTarget = getNextUnfilledBuildingId(
             combined,
             nextBuildingsCoords,
@@ -821,10 +839,15 @@ export default function App() {
       </button>
 
       {isDevMenuOpen && (
-        <div className="absolute top-[calc(100%+8px)] right-0 z-[550] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 shadow-2xl shadow-slate-900/18 backdrop-blur-md">
+        <div className="absolute top-[calc(100%+8px)] right-0 z-[600] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 shadow-2xl shadow-slate-900/18 backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="font-heading text-xs font-bold text-slate-800">
-              Pengaturan Lokasi &amp; Dev
+              <span className="font-extrabold tracking-tight text-emerald-700">
+                AR
+              </span>
+              <span className="font-bold text-slate-900">ahin</span>
+              <span className="mx-1.5 text-slate-300">•</span>
+              <span className="font-semibold text-slate-600">Pengaturan</span>
             </span>
             <button
               type="button"
@@ -883,7 +906,7 @@ export default function App() {
                   id="dev-start-node-select"
                   value={manualStartNodeId}
                   onChange={(event) => handleChangeStartNode(event.target.value)}
-                  className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+                  className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-base font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none md:text-xs"
                 >
                   {BUILDINGS.map((building) => (
                     <option key={building.id} value={building.entryNodeId}>
@@ -1064,7 +1087,7 @@ export default function App() {
     (Boolean(selectedBuilding) || isNavigating) && !isPickerEnabled
 
   return (
-    <div className="relative h-[100dvh] w-screen overflow-hidden bg-slate-100 select-none">
+    <div className="relative h-[100dvh] w-full max-w-full overflow-hidden bg-slate-100 select-none">
       {/* Full-Viewport Interactive Campus Map */}
       <CampusMap
         buildings={visibleBuildings}

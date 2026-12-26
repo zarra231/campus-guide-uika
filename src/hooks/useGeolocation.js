@@ -35,6 +35,7 @@ export function useGeolocation({ onPosition } = {}) {
       navigator.geolocation.clearWatch(watchIdRef.current)
       watchIdRef.current = null
     }
+    hasFixRef.current = false
     setStatus('idle')
     setErrorMessage(null)
   }, [])
@@ -60,6 +61,9 @@ export function useGeolocation({ onPosition } = {}) {
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
         const { latitude, longitude, accuracy: rawAccuracy } = position.coords
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          return
+        }
         const nextAccuracy = Number.isFinite(rawAccuracy)
           ? Math.round(rawAccuracy)
           : null

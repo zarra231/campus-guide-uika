@@ -109,14 +109,25 @@ export function useCamera() {
     }
   }, [])
 
-  // Guaranteed cleanup on unmount so camera LED & battery are never leaked
+  // Guaranteed cleanup on unmount & pagehide so camera LED & battery are never leaked
   useEffect(() => {
-    return () => {
+    const handlePageHide = () => {
       requestTokenRef.current += 1
       if (streamRef.current) {
         stopTracks(streamRef.current)
         streamRef.current = null
       }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', handlePageHide)
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', handlePageHide)
+      }
+      handlePageHide()
     }
   }, [])
 

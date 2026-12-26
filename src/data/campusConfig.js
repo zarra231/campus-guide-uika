@@ -1,5 +1,5 @@
 // ============================================================================
-// KONFIGURASI PETA CAMPUSGUIDE — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
+// KONFIGURASI PETA ARAHIN — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
 // ============================================================================
 // Produksi 100% menggunakan koordinat GPS asli kawasan UIKA Bogor dengan 2 gaya
 // peta gratis tanpa API Key:
@@ -71,6 +71,8 @@ export function getMapStyleById(styleId) {
 }
 
 export const CAMPUS_CONFIG = {
+  name: 'ARahin',
+  subtitle: 'Navigasi AR Kampus UIKA Bogor',
   campusName: 'Universitas Ibn Khaldun (UIKA) Bogor',
   shortName: 'UIKA Bogor',
 

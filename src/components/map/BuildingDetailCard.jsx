@@ -28,7 +28,7 @@ export default function BuildingDetailCard({
   gpsStatus = 'idle',
   isOutsideCampus = false,
 }) {
-  const [failedPhotoId, setFailedPhotoId] = useState(null)
+  const [failedPhotoIds, setFailedPhotoIds] = useState(() => new Set())
 
   const buildingEntryNodeId = building?.entryNodeId ?? null
   const startNodeId = startNode?.id ?? null
@@ -66,7 +66,7 @@ export default function BuildingDetailCard({
   } = building
 
   const photoUrl = `/assets/buildings/${id}.jpg`
-  const showPhoto = failedPhotoId !== id
+  const showPhoto = !failedPhotoIds.has(id)
 
   const bannerFrom = imagePlaceholder?.accentFrom || color || '#064e3b'
   const bannerTo = imagePlaceholder?.accentTo || '#047857'
@@ -126,7 +126,14 @@ export default function BuildingDetailCard({
           <img
             src={photoUrl}
             alt={name}
-            onError={() => setFailedPhotoId(id)}
+            onError={() =>
+              setFailedPhotoIds((prev) => {
+                if (prev.has(id)) return prev
+                const next = new Set(prev)
+                next.add(id)
+                return next
+              })
+            }
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}

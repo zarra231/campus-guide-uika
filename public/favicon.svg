@@ -1,17 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="arahin-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#047857" />
       <stop offset="100%" stop-color="#064e3b" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <rect width="64" height="64" rx="16" fill="url(#arahin-bg)" />
   <path
-    d="M32 14c-8.28 0-15 6.55-15 14.63 0 10.22 12.1 20.66 14.07 22.27a1.5 1.5 0 0 0 1.86 0C34.9 49.29 47 38.85 47 28.63 47 20.55 40.28 14 32 14Z"
+    d="M32 10 40 22 32 19 24 22Z"
+    fill="#fbbf24"
+  />
+  <text
+    x="32"
+    y="47"
+    text-anchor="middle"
     fill="#ffffff"
-  />
-  <path
-    d="M32 20.5 38.2 33.8 32 30.8 25.8 33.8Z"
-    fill="#f59e0b"
-  />
+    font-family="Plus Jakarta Sans, Inter, system-ui, -apple-system, sans-serif"
+    font-size="25"
+    font-weight="800"
+    letter-spacing="-0.8"
+  >AR</text>
 </svg>

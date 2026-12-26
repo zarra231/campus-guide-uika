@@ -87,7 +87,7 @@ export default function ARNavigationView({
   }
 
   return (
-    <div className="fixed inset-0 z-[600] h-[100dvh] w-screen overflow-hidden bg-slate-950 select-none">
+    <div className="fixed inset-0 z-[1000] h-[100dvh] w-full overflow-hidden bg-slate-950 select-none">
       {/* Layer 0: Fullscreen Rear Camera */}
       <CameraFeed
         status={camera.status}
@@ -146,39 +146,58 @@ export default function ARNavigationView({
         onEndNavigation={handleEndNavigationClean}
       />
 
-      {/* iOS Safari DeviceOrientation Permission Card (Thumb-friendly lower-center on mobile) */}
-      {compass.status === 'needs-permission' && !preferSimulatedCompass && (
-        <div className="pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-slate-950/55 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center sm:pb-4">
-          <div className="w-full max-w-xs rounded-3xl border border-white/20 bg-slate-950/95 p-5 text-center text-white shadow-2xl backdrop-blur-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-300">
-              <Compass className="h-6 w-6" />
-            </div>
-            <h3 className="font-heading mt-3 text-sm font-bold">
-              Aktifkan Sensor Kompas iOS
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              Izinkan akses orientasi perangkat agar panah 3D AR berputar otomatis
-              mengikuti arah hadap smartphone Anda.
-            </p>
-            <div className="mt-4 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => compass.requestPermission()}
-                className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500"
+      {/* iOS Safari DeviceOrientation Permission / Denied Card (Thumb-friendly lower-center on mobile) */}
+      {(compass.status === 'needs-permission' ||
+        compass.status === 'denied') &&
+        !preferSimulatedCompass && (
+          <div className="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center sm:pb-4">
+            <div className="w-full max-w-xs rounded-3xl border border-white/20 bg-slate-950/95 p-5 text-center text-white shadow-2xl backdrop-blur-xl">
+              <div
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl ${
+                  compass.status === 'denied'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-emerald-500/20 text-emerald-300'
+                }`}
               >
-                Aktifkan Sensor Kompas
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreferSimulatedCompass(true)}
-                className="min-h-[48px] w-full cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
-              >
-                Gunakan Simulasi Kompas
-              </button>
+                <Compass className="h-6 w-6" />
+              </div>
+              <h3 className="font-heading mt-3 text-sm font-bold">
+                {compass.status === 'denied'
+                  ? 'Izin Sensor Kompas Ditolak'
+                  : 'Aktifkan Sensor Kompas iOS'}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                {compass.status === 'denied'
+                  ? 'Akses orientasi perangkat ditolak browser. Anda dapat mengaktifkan izin di pengaturan Safari atau lanjut menggunakan Simulasi Kompas.'
+                  : 'Izinkan akses orientasi perangkat agar panah 3D AR berputar otomatis mengikuti arah hadap smartphone Anda.'}
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                {compass.status === 'needs-permission' && (
+                  <button
+                    type="button"
+                    onClick={() => compass.requestPermission()}
+                    className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500"
+                  >
+                    Aktifkan Sensor Kompas
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreferSimulatedCompass(true)}
+                  className={`min-h-[48px] w-full cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold ${
+                    compass.status === 'denied'
+                      ? 'bg-emerald-600 font-bold text-white shadow-md hover:bg-emerald-500'
+                      : 'border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {compass.status === 'denied'
+                    ? 'Lanjut dengan Simulasi Kompas'
+                    : 'Gunakan Simulasi Kompas'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Elegant Arrived Overlay */}
       <ArrivedOverlay

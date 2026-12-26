@@ -12,7 +12,7 @@ export default function ArrivedOverlay({
       role="dialog"
       aria-modal="true"
       aria-labelledby="arrived-overlay-title"
-      className="fixed inset-0 z-[700] flex items-end justify-center bg-slate-950/60 px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[1100] flex items-end justify-center bg-slate-950/60 px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div className="arrived-card-enter w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-2xl shadow-emerald-950/35">
         {/* Top celebratory accent bar */}
@@ -44,7 +44,14 @@ export default function ArrivedOverlay({
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-slate-600">
-            Navigasi pejalan kaki selesai. Anda sudah berada di area pintu masuk{' '}
+            Navigasi{' '}
+            <span className="font-heading">
+              <span className="font-extrabold tracking-tight text-emerald-700">
+                AR
+              </span>
+              <span className="font-bold text-slate-900">ahin</span>
+            </span>{' '}
+            selesai. Anda sudah berada di area pintu masuk{' '}
             <span className="font-semibold text-slate-800">
               {destinationBuilding.name}
             </span>

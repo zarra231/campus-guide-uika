@@ -86,17 +86,24 @@ export default function Arrow3DCanvas({
     const width = container.clientWidth || window.innerWidth
     const height = container.clientHeight || window.innerHeight
 
-    // 1. Scene, Camera, Transparent WebGL Renderer
+    // 1. Scene, Camera, Transparent WebGL Renderer (with safe fallback guard)
+    let renderer = null
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      })
+    } catch (err) {
+      console.warn('[Arrow3DCanvas] WebGL tidak tersedia pada perangkat ini:', err)
+      return undefined
+    }
+
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100)
     camera.position.set(0, 2.55, 5.1)
     camera.lookAt(0, -0.35, -0.45)
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance',
-    })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height)
     renderer.setClearColor(0x000000, 0)
@@ -201,9 +208,14 @@ export default function Arrow3DCanvas({
     const targetRing = new THREE.Color(initialPalette.ring)
 
     let animationFrameId = null
+    let isContextLost = false
     const startTime = performance.now()
 
     const animate = (now) => {
+      if (isContextLost) {
+        animationFrameId = null
+        return
+      }
       animationFrameId = window.requestAnimationFrame(animate)
 
       const t = (now - startTime) / 1000
@@ -242,9 +254,33 @@ export default function Arrow3DCanvas({
 
     animationFrameId = window.requestAnimationFrame(animate)
 
+    // Guard against WebGL context loss (e.g. mobile app switch / GPU reset)
+    const canvasEl = renderer.domElement
+    const handleContextLost = (event) => {
+      event.preventDefault()
+      isContextLost = true
+      if (animationFrameId !== null) {
+        window.cancelAnimationFrame(animationFrameId)
+        animationFrameId = null
+      }
+      console.warn('[Arrow3DCanvas] WebGL context lost.')
+    }
+    const handleContextRestored = () => {
+      isContextLost = false
+      if (animationFrameId === null) {
+        animationFrameId = window.requestAnimationFrame(animate)
+      }
+    }
+    canvasEl.addEventListener('webglcontextlost', handleContextLost, false)
+    canvasEl.addEventListener(
+      'webglcontextrestored',
+      handleContextRestored,
+      false
+    )
+
     // 5. Resize Handling
     const handleResize = () => {
-      if (!container) return
+      if (!container || isContextLost) return
       const nextW = container.clientWidth || window.innerWidth
       const nextH = container.clientHeight || window.innerHeight
       camera.aspect = nextW / nextH
@@ -262,9 +298,16 @@ export default function Arrow3DCanvas({
 
     // 6. Full WebGL Disposal
     return () => {
+      isContextLost = true
       if (animationFrameId !== null) {
         window.cancelAnimationFrame(animationFrameId)
       }
+      canvasEl.removeEventListener('webglcontextlost', handleContextLost, false)
+      canvasEl.removeEventListener(
+        'webglcontextrestored',
+        handleContextRestored,
+        false
+      )
       if (resizeObserver) {
         resizeObserver.disconnect()
       } else {

@@ -1,5 +1,5 @@
 // ============================================================================
-// MODUL MATEMATIKA GEOGRAFIS — CAMPUSGUIDE
+// MODUL MATEMATIKA GEOGRAFIS — ARAHIN
 // ============================================================================
 // Menyediakan perhitungan jarak Haversine (meter), arah geografis (Forward
 // Azimuth / Bearing 0-360 derajat), dan estimasi waktu tempuh pejalan kaki.
@@ -25,10 +25,26 @@ function toDegrees(radians) {
  * @returns {number} Jarak dalam meter
  */
 export function calculateDistanceMeters(coordA, coordB) {
-  if (!Array.isArray(coordA) || !Array.isArray(coordB)) return 0
+  if (
+    !Array.isArray(coordA) ||
+    !Array.isArray(coordB) ||
+    coordA.length < 2 ||
+    coordB.length < 2
+  ) {
+    return 0
+  }
 
   const [lat1, lng1] = coordA
   const [lat2, lng2] = coordB
+
+  if (
+    !Number.isFinite(lat1) ||
+    !Number.isFinite(lng1) ||
+    !Number.isFinite(lat2) ||
+    !Number.isFinite(lng2)
+  ) {
+    return 0
+  }
 
   if (lat1 === lat2 && lng1 === lng2) return 0
 
@@ -44,7 +60,8 @@ export function calculateDistanceMeters(coordA, coordB) {
       Math.sin(dLng / 2) *
       Math.sin(dLng / 2)
 
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  const clampedA = Math.max(0, Math.min(1, a))
+  const c = 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA))
   return EARTH_RADIUS_METERS * c
 }
 
@@ -58,10 +75,28 @@ export function calculateDistanceMeters(coordA, coordB) {
  * @returns {number} Sudut bearing dalam derajat [0, 360)
  */
 export function calculateBearing(coordA, coordB) {
-  if (!Array.isArray(coordA) || !Array.isArray(coordB)) return 0
+  if (
+    !Array.isArray(coordA) ||
+    !Array.isArray(coordB) ||
+    coordA.length < 2 ||
+    coordB.length < 2
+  ) {
+    return 0
+  }
 
   const [lat1, lng1] = coordA
   const [lat2, lng2] = coordB
+
+  if (
+    !Number.isFinite(lat1) ||
+    !Number.isFinite(lng1) ||
+    !Number.isFinite(lat2) ||
+    !Number.isFinite(lng2)
+  ) {
+    return 0
+  }
+
+  if (lat1 === lat2 && lng1 === lng2) return 0
 
   const radLat1 = toRadians(lat1)
   const radLat2 = toRadians(lat2)

@@ -62,6 +62,11 @@ export default function MiniMap({
   const [mapInstance, setMapInstance] = useState(null)
   const containerRef = useRef(null)
   const userMarkerRef = useRef(null)
+  const latestUserCoordsRef = useRef(userCoords)
+
+  useEffect(() => {
+    latestUserCoordsRef.current = userCoords
+  }, [userCoords])
 
   const initialCenterRef = useRef(
     userCoords ||
@@ -203,12 +208,12 @@ export default function MiniMap({
     if (!mapInstance) return
     const timer = window.setTimeout(() => {
       mapInstance.invalidateSize({ animate: false })
-      if (userCoords) {
-        mapInstance.setView(userCoords, 18, { animate: false })
+      if (latestUserCoordsRef.current) {
+        mapInstance.setView(latestUserCoordsRef.current, 18, { animate: false })
       }
     }, 220)
     return () => window.clearTimeout(timer)
-  }, [mapInstance, isExpanded, userCoords])
+  }, [mapInstance, isExpanded])
 
   // 5. User Heading Marker bound cleanly to mapInstance
   useEffect(() => {

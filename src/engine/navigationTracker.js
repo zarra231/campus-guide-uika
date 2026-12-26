@@ -1,5 +1,5 @@
 // ============================================================================
-// MESIN PELACAK NAVIGASI PEJALAN KAKI — CAMPUSGUIDE (TAHAP 3)
+// MESIN PELACAK NAVIGASI PEJALAN KAKI — ARAHIN (TAHAP 3)
 // ============================================================================
 // Fungsi murni untuk melacak progres pengguna sepanjang rute Dijkstra:
 // - Kemajuan waypoint otomatis (threshold <= 8 meter + skip-ahead)
@@ -23,6 +23,17 @@ const OFF_ROUTE_BUFFER_METERS = 25
  * Menghitung jarak tegak lurus pendekatan (meter) dari titik P ke segmen A-B.
  */
 function distancePointToSegmentMeters(point, segA, segB) {
+  if (
+    !Array.isArray(point) ||
+    !Array.isArray(segA) ||
+    !Array.isArray(segB) ||
+    point.length < 2 ||
+    segA.length < 2 ||
+    segB.length < 2
+  ) {
+    return Infinity
+  }
+
   const [pLat, pLng] = point
   const [aLat, aLng] = segA
   const [bLat, bLng] = segB
@@ -31,7 +42,7 @@ function distancePointToSegmentMeters(point, segA, segB) {
   const abLng = bLng - aLng
   const abLenSq = abLat * abLat + abLng * abLng
 
-  if (abLenSq === 0) {
+  if (!Number.isFinite(abLenSq) || abLenSq === 0) {
     return calculateDistanceMeters(point, segA)
   }
 
@@ -87,12 +98,22 @@ export function evaluateNavigationProgress(
   currentWaypointIndex = 1
 ) {
   const coordinates = route?.coordinates
-  if (!Array.isArray(userCoords) || !Array.isArray(coordinates) || coordinates.length < 2) {
+  if (
+    !Array.isArray(userCoords) ||
+    userCoords.length < 2 ||
+    !Number.isFinite(userCoords[0]) ||
+    !Number.isFinite(userCoords[1]) ||
+    !Array.isArray(coordinates) ||
+    coordinates.length < 2
+  ) {
     return null
   }
 
   const lastIndex = coordinates.length - 1
-  let wpIndex = Math.max(1, Math.min(lastIndex, currentWaypointIndex))
+  const safeWaypointIndex = Number.isFinite(currentWaypointIndex)
+    ? currentWaypointIndex
+    : 1
+  let wpIndex = Math.max(1, Math.min(lastIndex, safeWaypointIndex))
 
   // 1. Jika pengguna berada sangat dekat di atas segmen yang lebih maju
   //    (misal saat slider simulasi digeser atau berjalan cepat), majukan wpIndex

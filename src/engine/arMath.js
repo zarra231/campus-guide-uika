@@ -1,5 +1,5 @@
 // ============================================================================
-// MODUL MATEMATIKA WEB AR — CAMPUSGUIDE (TAHAP 4)
+// MODUL MATEMATIKA WEB AR — ARAHIN (TAHAP 4)
 // ============================================================================
 // Menghitung sudut rotasi panah 3D relatif terhadap arah hadap perangkat,
 // selisih sudut terpendek lintas batas 359° <-> 0°, low-pass filter smoothing,
