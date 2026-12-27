@@ -230,7 +230,6 @@ export default function CampusMap({
   }, [onTileLoad])
 
   const effectiveUserCoords = userCoords || startNode?.coords || null
-  const isSatelliteTile = mapStyleId !== 'osm'
 
   // 1. Initialize Leaflet Map instance cleanly & publish via mapInstance state
   useEffect(() => {
@@ -369,7 +368,6 @@ export default function CampusMap({
 
         if (
           !isFallbackLayer &&
-          mapStyleId === 'satellite' &&
           style.fallbackUrl &&
           !switchedToFallback
         ) {
@@ -435,7 +433,7 @@ export default function CampusMap({
     }
   }, [mapInstance, mapStyleId])
 
-  // 4. Subtle UIKA Campus Boundary Highlight Polygon
+  // 4. Subtle UIKA Campus Boundary Highlight Polygon (Satellite contrast)
   useEffect(() => {
     if (!mapInstance) return
 
@@ -443,12 +441,12 @@ export default function CampusMap({
     if (!Array.isArray(polyCoords) || polyCoords.length < 3) return
 
     const zonePolygon = L.polygon(polyCoords, {
-      color: isSatelliteTile ? '#34d399' : '#059669',
+      color: '#34d399',
       weight: 1.5,
-      opacity: isSatelliteTile ? 0.55 : 0.4,
+      opacity: 0.55,
       dashArray: '6 6',
       fillColor: '#10b981',
-      fillOpacity: isSatelliteTile ? 0.08 : 0.06,
+      fillOpacity: 0.08,
       interactive: false,
     }).addTo(mapInstance)
 
@@ -457,7 +455,7 @@ export default function CampusMap({
         mapInstance.removeLayer(zonePolygon)
       }
     }
-  }, [mapInstance, isSatelliteTile])
+  }, [mapInstance])
 
   // 5. Filtered Building Pin Markers (capsule + category icon + precision bottom tail)
   useEffect(() => {
@@ -536,7 +534,7 @@ export default function CampusMap({
       } else if (viewportWidth >= 768) {
         offsetX = -135
       } else {
-        offsetY = 125
+        offsetY = 115
       }
 
       const shiftedCenter = mapInstance.unproject(
@@ -837,8 +835,8 @@ export default function CampusMap({
         const isDesktop = window.innerWidth >= 768
 
         mapInstance.fitBounds(routeBounds, {
-          paddingTopLeft: isDesktop ? [425, 90] : [36, 145],
-          paddingBottomRight: isDesktop ? [88, 72] : [36, 260],
+          paddingTopLeft: isDesktop ? [425, 90] : [20, 90],
+          paddingBottomRight: isDesktop ? [88, 72] : [20, 260],
           maxZoom: 18,
           animate: true,
           duration: 0.72,
@@ -867,7 +865,7 @@ export default function CampusMap({
       if (!nodeA || !nodeB) return
 
       L.polyline([nodeA.coords, nodeB.coords], {
-        color: isSatelliteTile ? '#38bdf8' : '#0284c7',
+        color: '#38bdf8',
         weight: 2.5,
         opacity: 0.75,
         dashArray: '4 6',
@@ -905,7 +903,7 @@ export default function CampusMap({
         mapInstance.removeLayer(debugGroup)
       }
     }
-  }, [mapInstance, showGraphDebug, graph, isSatelliteTile, isPickerEnabled])
+  }, [mapInstance, showGraphDebug, graph, isPickerEnabled])
 
   // 11. Optional Developer Coordinate Picker Layers
   useEffect(() => {
@@ -1077,28 +1075,20 @@ export default function CampusMap({
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden ${
-        isSatelliteTile
-          ? 'campus-map--satellite bg-slate-900'
-          : 'campus-map--osm bg-slate-100'
-      } ${isPickerEnabled ? 'campus-map--crosshair' : ''}`}
+      className={`campus-map--satellite relative h-full w-full overflow-hidden bg-slate-900 ${
+        isPickerEnabled ? 'campus-map--crosshair' : ''
+      }`}
     >
       {/* Leaflet Canvas Container — className statis agar React tidak menimpa class leaflet-container */}
       <div
         ref={containerRef}
         className="absolute inset-0 z-0 h-full w-full outline-none"
-        aria-label="Peta Interaktif Kampus Universitas Ibn Khaldun Bogor"
+        aria-label="Peta Satelit Interaktif Kampus Universitas Ibn Khaldun Bogor"
       />
 
       {/* Mobile-only Safe Locate Button when Bottom Sheet is Open (avoids bottom overlap) */}
       {mobileBottomSheetActive && effectiveUserCoords && (
-        <div
-          className={`pointer-events-auto absolute right-3 z-[400] md:hidden ${
-            isNavigating
-              ? 'top-[calc(env(safe-area-inset-top)+4.5rem)]'
-              : 'top-[calc(env(safe-area-inset-top)+10.5rem)]'
-          }`}
-        >
+        <div className="pointer-events-auto absolute top-[calc(env(safe-area-inset-top)+4.5rem)] right-3 z-[400] md:hidden">
           <button
             type="button"
             onClick={handleLocateUser}

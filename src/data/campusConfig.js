@@ -1,53 +1,40 @@
 // ============================================================================
 // KONFIGURASI PETA ARAHIN — UNIVERSITAS IBN KHALDUN (UIKA) BOGOR
 // ============================================================================
-// Produksi 100% menggunakan koordinat GPS asli kawasan UIKA Bogor dengan 2 gaya
-// peta gratis tanpa API Key:
-// 1. Peta (OpenStreetMap lembut & modern — tanpa API Key)
-// 2. Satelit (Google Satellite tajam zoom 17–20 + Esri World Imagery fallback)
+// Produksi 100% menggunakan Citra Satelit GPS asli kawasan UIKA Bogor:
+// - Utama: Google Satellite multi-subdomain (tajam di zoom 17–20)
+// - Fallback otomatis: Esri World Imagery (bila tileerror > 3)
+// - Khusus Dev Coordinate Picker: tersedia opsi tambahan "Satelit + Label"
 // ============================================================================
 
-export const DEFAULT_MAP_STYLE_ID = 'osm'
+export const DEFAULT_MAP_STYLE_ID = 'satellite'
 
-export const MAP_STYLES = [
-  {
-    id: 'osm',
-    label: 'Peta',
-    fullLabel: 'Peta Bersih',
-    description: 'Peta jalan modern terang & lembut (OpenStreetMap)',
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    options: {
-      maxNativeZoom: 19,
-      maxZoom: 21,
-      attribution: '© OpenStreetMap contributors',
-      className: 'campus-clean-osm-tiles',
-    },
+export const SATELLITE_STYLE = {
+  id: 'satellite',
+  label: 'Satelit',
+  fullLabel: 'Satelit UIKA',
+  description: 'Citra satelit tajam kawasan UIKA Bogor (Google Satellite)',
+  url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  options: {
+    subdomains: ['0', '1', '2', '3'],
+    maxNativeZoom: 20,
+    maxZoom: 21,
+    attribution: '© Google Satellite',
   },
-  {
-    id: 'satellite',
-    label: 'Satelit',
-    fullLabel: 'Satelit UIKA',
-    description: 'Citra satelit tajam kawasan UIKA Bogor (Google Satellite)',
-    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
-    options: {
-      subdomains: ['0', '1', '2', '3'],
-      maxNativeZoom: 20,
-      maxZoom: 21,
-      attribution: '© Google Satellite',
-    },
-    fallbackUrl:
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    fallbackOptions: {
-      maxNativeZoom: 17,
-      maxZoom: 21,
-      attribution: 'Tiles © Esri',
-    },
+  fallbackUrl:
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  fallbackOptions: {
+    maxNativeZoom: 17,
+    maxZoom: 21,
+    attribution: 'Tiles © Esri',
   },
-]
+}
 
-// Sumber tile opsional tambahan khusus panel Developer Coordinate Picker
+export const MAP_STYLES = [SATELLITE_STYLE]
+
+// Sumber tile khusus panel Developer Coordinate Picker
 export const PICKER_EXTRA_TILE_SOURCES = [
-  ...MAP_STYLES,
+  SATELLITE_STYLE,
   {
     id: 'google-hybrid',
     label: 'Satelit + Label',
@@ -60,13 +47,15 @@ export const PICKER_EXTRA_TILE_SOURCES = [
       maxZoom: 21,
       attribution: '© Google Hybrid',
     },
+    fallbackUrl: SATELLITE_STYLE.fallbackUrl,
+    fallbackOptions: SATELLITE_STYLE.fallbackOptions,
   },
 ]
 
 export function getMapStyleById(styleId) {
   return (
     PICKER_EXTRA_TILE_SOURCES.find((style) => style.id === styleId) ||
-    MAP_STYLES[0]
+    SATELLITE_STYLE
   )
 }
 
@@ -77,7 +66,7 @@ export const CAMPUS_CONFIG = {
   shortName: 'UIKA Bogor',
 
   realCampus: {
-    // Pusat peta default mencakup seluruh 9 lokasi kampus UIKA Bogor
+    // Pusat peta default mencakup seluruh 11 lokasi kampus UIKA Bogor
     center: [-6.56, 106.7928],
     defaultZoom: 17,
     focusBuildingZoom: 19,

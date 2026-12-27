@@ -162,7 +162,6 @@ export default function MiniMap({
 
         if (
           !isFallbackLayer &&
-          mapStyleId === 'satellite' &&
           style.fallbackUrl &&
           !switchedToFallback &&
           errorCount > 3

@@ -4,10 +4,8 @@ import {
   ArrowRight,
   Crosshair,
   GitBranch,
-  Map as MapIcon,
   Radio,
   Route,
-  Satellite,
   SatelliteDish,
   SlidersHorizontal,
   X,
@@ -20,13 +18,14 @@ import CoordinatePickerPanel from './components/map/CoordinatePickerPanel'
 import ARNavigationView from './components/ar/ARNavigationView'
 import SensorBadge from './components/common/SensorBadge'
 import ArrivedOverlay from './components/common/ArrivedOverlay'
+import SplashScreen from './components/common/SplashScreen'
 import { useGeolocation } from './hooks/useGeolocation'
 import {
   PICKER_STORAGE_KEY,
   createEmptyPickerData,
   loadPickerDataFromStorage,
 } from './data/pickerStorage'
-import { DEFAULT_MAP_STYLE_ID, MAP_STYLES } from './data/campusConfig'
+import { DEFAULT_MAP_STYLE_ID } from './data/campusConfig'
 import { BUILDINGS } from './data/buildings'
 import {
   CAMPUS_GRAPH,
@@ -80,16 +79,24 @@ function formatDistanceHuman(meters) {
 }
 
 export default function App() {
-  // Clean 2-style real map switcher: 'osm' (Peta Bersih) | 'satellite' (Satelit UIKA)
+  // Brief opening motion splash (~1.6s) while satellite map preloads underneath
+  const [showSplash, setShowSplash] = useState(true)
+
+  // Satellite-only map style ('satellite' default; picker may switch to 'google-hybrid' internally)
   const [mapStyleId, setMapStyleId] = useState(DEFAULT_MAP_STYLE_ID)
   const [tileError, setTileError] = useState(null)
 
   // Category filter chips ('all' | 'fakultas' | 'administrasi' | 'ibadah')
   const [activeCategory, setActiveCategory] = useState('all')
 
-  // Discreet Dev / Simulasi popover menu
+  // Discreet Dev / Simulasi popover menu (separate refs for mobile & desktop slots)
   const [isDevMenuOpen, setIsDevMenuOpen] = useState(false)
-  const devMenuRef = useRef(null)
+  const mobileDevMenuRef = useRef(null)
+  const desktopDevMenuRef = useRef(null)
+
+  const handleSplashComplete = useCallback(() => {
+    setShowSplash(false)
+  }, [])
 
   // Location Mode ('simulation' | 'gps')
   const [locationMode, setLocationMode] = useState('simulation')
@@ -251,11 +258,13 @@ export default function App() {
     gpsWaypointIndex,
   ])
 
-  // Close Dev/Simulasi popover when clicking outside
+  // Close Dev/Simulasi popover when clicking outside both mobile & desktop triggers
   useEffect(() => {
     if (!isDevMenuOpen) return undefined
     const handleOutside = (event) => {
-      if (devMenuRef.current && !devMenuRef.current.contains(event.target)) {
+      const inMobile = mobileDevMenuRef.current?.contains(event.target)
+      const inDesktop = desktopDevMenuRef.current?.contains(event.target)
+      if (!inMobile && !inDesktop) {
         setIsDevMenuOpen(false)
       }
     }
@@ -421,18 +430,31 @@ export default function App() {
     (building) => {
       if (isNavigating) return
       setSelectedBuildingId(building?.id ?? null)
-    },
-    [isNavigating]
-  )
 
-  const handleShowRoute = useCallback(
-    (building) => {
+      if (!building) return
+
+      const isGpsBlocked =
+        locationMode === 'gps' &&
+        (geolocation.status !== 'active' || geolocation.isOutsideCampus)
+
+      if (isGpsBlocked || effectiveStartNodeId === building.entryNodeId) {
+        setActiveRoute(null)
+        return
+      }
+
       const route = computeRouteToBuilding(effectiveStartNodeId, building)
       setActiveRoute(route)
       setGpsWaypointIndex(1)
       setSimulationProgress(0)
     },
-    [computeRouteToBuilding, effectiveStartNodeId]
+    [
+      isNavigating,
+      locationMode,
+      geolocation.status,
+      geolocation.isOutsideCampus,
+      effectiveStartNodeId,
+      computeRouteToBuilding,
+    ]
   )
 
   const startNavigationSession = useCallback(
@@ -785,195 +807,218 @@ export default function App() {
 
   // ==================== CLEAN PRODUCTION UI ELEMENTS ====================
 
-  // Elegant 2-segment switcher: Peta | Satelit
-  const mapStyleSwitcher = (
-    <div
-      role="group"
-      aria-label="Pilih tampilan peta"
-      className="pointer-events-auto inline-flex items-center gap-0.5 rounded-2xl border border-slate-200/80 bg-white/95 p-1 shadow-lg shadow-slate-900/8 backdrop-blur-md"
-    >
-      {MAP_STYLES.map((style) => {
-        const isActive =
-          mapStyleId === style.id ||
-          (style.id === 'satellite' && mapStyleId === 'google-hybrid')
-        const Icon = style.id === 'osm' ? MapIcon : Satellite
-        return (
+  // Status dot color for compact mobile settings trigger button
+  const locationDotClass =
+    locationMode === 'simulation'
+      ? 'bg-indigo-500'
+      : geolocation.status === 'active'
+        ? geolocation.isLowAccuracy || geolocation.isOutsideCampus
+          ? 'bg-amber-500'
+          : 'bg-emerald-500'
+        : geolocation.status === 'requesting'
+          ? 'bg-sky-500 animate-pulse'
+          : 'bg-rose-500'
+
+  const devPopoverPanel = isDevMenuOpen && (
+    <div className="absolute top-[calc(100%+8px)] right-0 z-[600] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 shadow-2xl shadow-slate-900/18 backdrop-blur-md">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+        <span className="font-heading text-xs font-bold text-slate-800">
+          <span className="font-extrabold tracking-tight text-emerald-700">
+            AR
+          </span>
+          <span className="font-bold text-slate-900">ahin</span>
+          <span className="mx-1.5 text-slate-300">•</span>
+          <span className="font-semibold text-slate-600">Kontrol</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setIsDevMenuOpen(false)}
+          aria-label="Tutup menu pengaturan"
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {/* Live Location Status Pill neatly inside the popover on mobile */}
+      <div className="mt-2.5 flex items-center justify-between md:hidden">
+        <span className="text-[11px] font-semibold text-slate-500">
+          Status Aktif
+        </span>
+        <SensorBadge
+          locationMode={locationMode}
+          gpsStatus={geolocation.status}
+          accuracy={geolocation.accuracy}
+          isLowAccuracy={geolocation.isLowAccuracy}
+        />
+      </div>
+
+      <div className="mt-3 space-y-3">
+        {/* Location Mode: Simulasi vs GPS Asli */}
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold text-slate-500">
+            Sumber Lokasi Pengguna
+          </p>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => handleSelectLocationMode('simulation')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                locationMode === 'simulation'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Radio className="h-3.5 w-3.5" />
+              <span>Simulasi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectLocationMode('gps')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                locationMode === 'gps'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <SatelliteDish className="h-3.5 w-3.5" />
+              <span>GPS Asli</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Simulated Start Location Selector */}
+        {locationMode === 'simulation' && (
+          <div>
+            <label
+              htmlFor="dev-start-node-select"
+              className="mb-1 block text-[11px] font-semibold text-slate-500"
+            >
+              Titik Awal Simulasi
+            </label>
+            <select
+              id="dev-start-node-select"
+              value={manualStartNodeId}
+              onChange={(event) => handleChangeStartNode(event.target.value)}
+              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-base font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none md:text-xs"
+            >
+              {BUILDINGS.map((building) => (
+                <option key={building.id} value={building.entryNodeId}>
+                  {building.code} — {building.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Developer Tools: Graph Debug + Coordinate Picker */}
+        <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
+          <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+            Alat Developer
+          </p>
+
           <button
-            key={style.id}
             type="button"
-            onClick={() => handleChangeMapStyle(style.id)}
-            title={style.description}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all md:px-3 ${
-              isActive
-                ? 'bg-emerald-800 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            onClick={() => setShowGraphDebug((prev) => !prev)}
+            className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              showGraphDebug
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
-            <span>{style.label}</span>
+            <span className="inline-flex items-center gap-2">
+              <GitBranch className="h-3.5 w-3.5 text-emerald-700" />
+              <span>Tampilkan Graph Jalur</span>
+            </span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                showGraphDebug
+                  ? 'bg-emerald-700 text-white'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {showGraphDebug ? 'ON' : 'OFF'}
+            </span>
           </button>
-        )
-      })}
+
+          <button
+            type="button"
+            onClick={handleTogglePicker}
+            className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              isPickerEnabled
+                ? 'border-amber-400 bg-amber-50 text-amber-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Crosshair className="h-3.5 w-3.5 text-amber-600" />
+              <span>Coordinate Picker</span>
+            </span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                isPickerEnabled
+                  ? 'bg-amber-500 text-amber-950'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {isPickerEnabled ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   )
 
-  // Discreet Dev / Simulasi popover menu
-  const devMenuElement = (
-    <div ref={devMenuRef} className="pointer-events-auto relative">
+  // Compact mobile icon trigger button (sits inline right of SearchBar with subtle status dot)
+  const mobileControlButton = (
+    <div ref={mobileDevMenuRef} className="pointer-events-auto relative">
+      <button
+        type="button"
+        onClick={() => setIsDevMenuOpen((prev) => !prev)}
+        aria-expanded={isDevMenuOpen}
+        aria-label="Kontrol Lokasi dan Simulasi"
+        title="Kontrol Lokasi & Simulasi"
+        className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border shadow-lg shadow-slate-900/10 backdrop-blur-md transition-all ${
+          isDevMenuOpen || showGraphDebug || isPickerEnabled
+            ? 'border-emerald-700 bg-emerald-800 text-white'
+            : 'border-slate-200/80 bg-white/95 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
+        }`}
+      >
+        <SlidersHorizontal className="h-4.5 w-4.5" />
+        <span
+          aria-hidden="true"
+          className={`absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${locationDotClass}`}
+        />
+      </button>
+
+      {devPopoverPanel}
+    </div>
+  )
+
+  // Desktop discreet Dev / Simulasi popover menu
+  const desktopDevMenu = (
+    <div ref={desktopDevMenuRef} className="pointer-events-auto relative">
       <button
         type="button"
         onClick={() => setIsDevMenuOpen((prev) => !prev)}
         aria-expanded={isDevMenuOpen}
         aria-label="Pengaturan Simulasi dan Alat Developer"
         title="Pengaturan Simulasi & Alat Developer"
-        className={`inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold shadow-lg shadow-slate-900/8 backdrop-blur-md transition-all ${
+        className={`relative inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold shadow-lg shadow-slate-900/10 backdrop-blur-md transition-all ${
           isDevMenuOpen || showGraphDebug || isPickerEnabled
             ? 'border-emerald-700 bg-emerald-800 text-white'
             : 'border-slate-200/80 bg-white/95 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
         }`}
       >
         <SlidersHorizontal className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">
-          {locationMode === 'simulation' ? 'Simulasi' : 'Pengaturan'}
-        </span>
+        <span>{locationMode === 'simulation' ? 'Simulasi' : 'Kontrol'}</span>
+        <span
+          aria-hidden="true"
+          className={`h-2 w-2 rounded-full ${locationDotClass}`}
+        />
       </button>
 
-      {isDevMenuOpen && (
-        <div className="absolute top-[calc(100%+8px)] right-0 z-[600] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 shadow-2xl shadow-slate-900/18 backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <span className="font-heading text-xs font-bold text-slate-800">
-              <span className="font-extrabold tracking-tight text-emerald-700">
-                AR
-              </span>
-              <span className="font-bold text-slate-900">ahin</span>
-              <span className="mx-1.5 text-slate-300">•</span>
-              <span className="font-semibold text-slate-600">Pengaturan</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsDevMenuOpen(false)}
-              aria-label="Tutup menu pengaturan"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div className="mt-3 space-y-3">
-            {/* Location Mode: Simulasi vs GPS Asli */}
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold text-slate-500">
-                Sumber Lokasi Pengguna
-              </p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => handleSelectLocationMode('simulation')}
-                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
-                    locationMode === 'simulation'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Radio className="h-3.5 w-3.5" />
-                  <span>Simulasi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectLocationMode('gps')}
-                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
-                    locationMode === 'gps'
-                      ? 'bg-emerald-700 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <SatelliteDish className="h-3.5 w-3.5" />
-                  <span>GPS Asli</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Simulated Start Location Selector */}
-            {locationMode === 'simulation' && (
-              <div>
-                <label
-                  htmlFor="dev-start-node-select"
-                  className="mb-1 block text-[11px] font-semibold text-slate-500"
-                >
-                  Titik Awal Simulasi
-                </label>
-                <select
-                  id="dev-start-node-select"
-                  value={manualStartNodeId}
-                  onChange={(event) => handleChangeStartNode(event.target.value)}
-                  className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-base font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none md:text-xs"
-                >
-                  {BUILDINGS.map((building) => (
-                    <option key={building.id} value={building.entryNodeId}>
-                      {building.code} — {building.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Developer Tools: Graph Debug + Coordinate Picker */}
-            <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
-              <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                Alat Developer
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setShowGraphDebug((prev) => !prev)}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                  showGraphDebug
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <GitBranch className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Tampilkan Graph Jalur</span>
-                </span>
-                <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                    showGraphDebug
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {showGraphDebug ? 'ON' : 'OFF'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleTogglePicker}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                  isPickerEnabled
-                    ? 'border-amber-400 bg-amber-50 text-amber-950'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Crosshair className="h-3.5 w-3.5 text-amber-600" />
-                  <span>Coordinate Picker</span>
-                </span>
-                <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                    isPickerEnabled
-                      ? 'bg-amber-500 text-amber-950'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {isPickerEnabled ? 'ON' : 'OFF'}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {devPopoverPanel}
     </div>
   )
 
@@ -1124,7 +1169,7 @@ export default function App() {
 
       {/* ==================== LEFT FLOATING UNIFIED DOCK ==================== */}
       <div className="pointer-events-none fixed top-0 right-3 left-3 z-[450] flex flex-col gap-2 pt-[max(0.75rem,env(safe-area-inset-top))] md:top-5 md:right-auto md:bottom-5 md:left-5 md:w-[388px] md:gap-2.5 md:pt-0">
-        {/* Unified Search Dock + Filter Chips (hidden during active turn-by-turn or dev picker) */}
+        {/* Unified Search Dock + Contextual Filter Chips (+ Mobile inline Control button) */}
         {!isPickerEnabled && !isNavigating && (
           <div className="pointer-events-auto">
             <SearchBar
@@ -1133,31 +1178,55 @@ export default function App() {
               onSelectBuilding={handleSelectBuilding}
               activeCategory={activeCategory}
               onChangeCategory={setActiveCategory}
+              hideFilterChipsOnMobile={Boolean(selectedBuilding) || isNavigating}
+              hideBrandLogo={showSplash}
+              rightSlot={mobileControlButton}
             />
           </div>
         )}
 
-        {/* Mobile-only compact row right below filter chips: SensorBadge on left, Peta|Satelit + Dev on right */}
-        <div className="flex items-center justify-between gap-1.5 md:hidden">
-          <div className="pointer-events-auto min-w-0 shrink">
-            <SensorBadge
-              locationMode={locationMode}
-              gpsStatus={geolocation.status}
-              accuracy={geolocation.accuracy}
-              isLowAccuracy={geolocation.isLowAccuracy}
-            />
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {mapStyleSwitcher}
-            {devMenuElement}
-          </div>
-        </div>
+        {/* Mobile-only compact Control button when SearchBar is hidden during active navigation */}
+        {!isPickerEnabled && isNavigating && (
+          <div className="flex justify-end md:hidden">{mobileControlButton}</div>
+        )}
 
         {/* GPS Alert / Out-of-Campus Notice */}
         {gpsNoticeBanner}
 
-        {/* Mobile Route Preview Banner */}
-        <div className="md:hidden">{routePreviewBannerElement}</div>
+        {/* Mobile Compact Route Pill ONLY when detail card was closed while route stays on map */}
+        {!isPickerEnabled &&
+          !isNavigating &&
+          !selectedBuilding &&
+          activeRoute?.found && (
+            <div className="flex justify-center md:hidden">
+              <div className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-700/30 bg-emerald-950/92 py-1.5 pr-1.5 pl-3 text-xs text-white shadow-lg backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() =>
+                    activeRoute?.destinationBuildingId &&
+                    setSelectedBuildingId(activeRoute.destinationBuildingId)
+                  }
+                  className="inline-flex min-w-0 cursor-pointer items-center gap-1.5"
+                >
+                  <Route className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                  <span className="max-w-[150px] truncate font-semibold">
+                    {activeRoute.destinationLabel}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-emerald-200">
+                    • {activeRoute.totalDistanceMeters} m
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleEndNavigation}
+                  aria-label="Reset rute aktif"
+                  className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-emerald-100 hover:bg-white/25"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
         {/* Active Panel: Dev Picker OR NavigationPanel OR BuildingDetailCard */}
         {isPickerEnabled ? (
@@ -1215,7 +1284,6 @@ export default function App() {
             onClose={() => setSelectedBuildingId(null)}
             startNode={startNode}
             activeRoute={activeRoute}
-            onShowRoute={handleShowRoute}
             onStartNavigation={handleStartNavigation}
             onStartARNavigation={handleStartARNavigation}
             onResetRoute={handleEndNavigation}
@@ -1229,17 +1297,15 @@ export default function App() {
       {/* ==================== TOP-RIGHT MINIMALIST CONTROLS (DESKTOP) ==================== */}
       <div className="pointer-events-none fixed top-5 right-5 z-[450] hidden flex-col items-end gap-2 md:flex">
         <div className="flex items-center gap-2">
-          {mapStyleSwitcher}
-          {devMenuElement}
-        </div>
-
-        <div className="pointer-events-auto">
-          <SensorBadge
-            locationMode={locationMode}
-            gpsStatus={geolocation.status}
-            accuracy={geolocation.accuracy}
-            isLowAccuracy={geolocation.isLowAccuracy}
-          />
+          <div className="pointer-events-auto">
+            <SensorBadge
+              locationMode={locationMode}
+              gpsStatus={geolocation.status}
+              accuracy={geolocation.accuracy}
+              isLowAccuracy={geolocation.isLowAccuracy}
+            />
+          </div>
+          {desktopDevMenu}
         </div>
 
         {/* Tile Error Warning (only appears if network fails) */}
@@ -1251,10 +1317,10 @@ export default function App() {
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="min-w-0 flex-1 leading-snug">
               <p className="font-bold">
-                Tile gagal dimuat ({tileError.sourceLabel})
+                Citra satelit gagal dimuat ({tileError.sourceLabel})
               </p>
               <p className="mt-0.5 text-[11px] text-amber-900/90">
-                Coba beralih antara mode Peta dan Satelit di atas.
+                Periksa koneksi internet Anda lalu muat ulang halaman.
               </p>
             </div>
             <button
@@ -1268,7 +1334,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Route Preview Banner */}
+        {/* Desktop Route Preview Banner */}
         {routePreviewBannerElement}
       </div>
 
@@ -1316,6 +1382,9 @@ export default function App() {
         destinationBuilding={activeDestinationBuilding}
         onFinish={handleEndNavigation}
       />
+
+      {/* ==================== MOTION OPENING LOGO SPLASH SCREEN (~1.6s) ==================== */}
+      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
     </div>
   )
 }

@@ -242,7 +242,7 @@ export default function CoordinatePickerPanel({
                 1-klik ganti
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               {PICKER_EXTRA_TILE_SOURCES.map((source) => {
                 const isSelected = satelliteSourceId === source.id
                 return (

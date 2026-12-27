@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Compass, MapPin, Search, X } from 'lucide-react'
+import { MapPin, Search, X } from 'lucide-react'
 import { BUILDING_CATEGORIES } from '../../data/buildings'
+import BrandLogo from '../common/BrandLogo'
 
 export default function SearchBar({
   buildings,
@@ -8,7 +9,10 @@ export default function SearchBar({
   onSelectBuilding,
   activeCategory = 'all',
   onChangeCategory,
-  placeholder = 'Cari gedung, fakultas, kantin, atau perpus...',
+  hideFilterChipsOnMobile = false,
+  hideBrandLogo = false,
+  rightSlot = null,
+  placeholder = 'Cari lokasi UIKA...',
 }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
@@ -62,70 +66,80 @@ export default function SearchBar({
 
   return (
     <div ref={wrapperRef} className="relative w-full space-y-2">
-      {/* Unified Brand + Search Floating Dock */}
-      <div
-        className={`flex items-center gap-2.5 rounded-2xl border bg-white/95 px-2.5 py-2 shadow-lg shadow-slate-900/8 backdrop-blur-md transition-all ${
-          isOpen
-            ? 'border-emerald-600/50 ring-2 ring-emerald-500/20'
-            : 'border-slate-200/80 hover:border-slate-300'
-        }`}
-      >
-        {/* Compact Brand Emblem */}
+      {/* Row 1: Compact Search Input Pill (+ Mobile Right Slot Control Button) */}
+      <div className="flex items-center gap-2">
         <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-900 to-emerald-700 text-amber-300 shadow-xs"
-          title="ARahin — Navigasi AR Kampus UIKA Bogor"
+          className={`flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border bg-white/95 px-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md transition-all md:h-auto md:gap-2.5 md:py-2 ${
+            isOpen
+              ? 'border-emerald-600/50 ring-2 ring-emerald-500/20'
+              : 'border-slate-200/80 hover:border-slate-300'
+          }`}
         >
-          <Compass className="h-4.5 w-4.5" strokeWidth={2.3} />
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onFocus={() => setIsOpen(true)}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setIsOpen(true)
-            }}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            aria-label="Cari gedung kampus UIKA Bogor"
-            aria-expanded={isOpen}
-            aria-autocomplete="list"
-            className="w-full bg-transparent text-base font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none md:text-[13px]"
-          />
-        </div>
-
-        {query ? (
-          <button
-            type="button"
-            onClick={handleClear}
-            aria-label="Kosongkan pencarian"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          {/* ARahin Brand Logo (shared-element landing anchor for SplashScreen) */}
+          <div
+            data-arahin-brand-logo="true"
+            className={`h-8 w-8 shrink-0 md:h-9 md:w-9 ${
+              hideBrandLogo ? 'opacity-0' : 'opacity-100'
+            }`}
+            title="ARahin — Navigasi AR Kampus UIKA Bogor"
           >
-            <X className="h-4 w-4" />
-          </button>
-        ) : (
-          <span
-            aria-label="ARahin"
-            className="font-heading shrink-0 rounded-lg bg-slate-100/90 px-2 py-1 text-[11px] leading-none"
-          >
-            <span className="font-extrabold tracking-tight text-emerald-700">
-              AR
+            <BrandLogo className="h-full w-full" />
+          </div>
+
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-2">
+            <Search className="hidden h-4 w-4 shrink-0 text-slate-400 md:block" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onFocus={() => setIsOpen(true)}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setIsOpen(true)
+              }}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              aria-label="Cari lokasi kampus UIKA Bogor"
+              aria-expanded={isOpen}
+              aria-autocomplete="list"
+              className="w-full min-w-0 bg-transparent text-base font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none md:text-sm"
+            />
+          </div>
+
+          {query ? (
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="Kosongkan pencarian"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <span
+              aria-label="ARahin"
+              className="font-heading hidden shrink-0 rounded-lg bg-slate-100/90 px-2 py-1 text-[11px] leading-none md:inline-flex"
+            >
+              <span className="font-extrabold tracking-tight text-emerald-700">
+                AR
+              </span>
+              <span className="font-bold text-slate-900">ahin</span>
             </span>
-            <span className="font-bold text-slate-900">ahin</span>
-          </span>
-        )}
+          )}
+        </div>
+
+        {/* Optional Right Slot (Mobile Control/Simulasi Icon Button) */}
+        {rightSlot && <div className="shrink-0 md:hidden">{rightSlot}</div>}
       </div>
 
-      {/* Horizontal Category Filter Chips (strict single row, hidden scrollbar) */}
+      {/* Contextual Horizontal Category Filter Chips (Auto-hidden on mobile when sheet/nav active) */}
       {onChangeCategory && (
         <div
           role="tablist"
-          aria-label="Filter kategori gedung UIKA"
-          className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5"
+          aria-label="Filter kategori lokasi UIKA"
+          className={`no-scrollbar flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 ${
+            hideFilterChipsOnMobile ? 'hidden md:flex' : 'flex'
+          }`}
         >
           {BUILDING_CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat.id
@@ -138,8 +152,8 @@ export default function SearchBar({
                 onClick={() => onChangeCategory(cat.id)}
                 className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
                   isActive
-                    ? 'bg-emerald-800 text-white shadow-emerald-950/15'
-                    : 'border border-slate-200/80 bg-white/92 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
+                    ? 'bg-emerald-800 text-white shadow-emerald-950/20'
+                    : 'border border-white/60 bg-white/92 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
                 }`}
               >
                 {cat.label}
@@ -153,8 +167,8 @@ export default function SearchBar({
       {isOpen && (
         <div
           role="listbox"
-          aria-label="Hasil pencarian gedung"
-          className="absolute inset-x-0 top-[56px] z-[600] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl shadow-slate-900/15 backdrop-blur-md"
+          aria-label="Hasil pencarian lokasi"
+          className="absolute inset-x-0 top-[52px] z-[600] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl shadow-slate-900/18 backdrop-blur-md md:top-[58px]"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2">
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
@@ -181,7 +195,7 @@ export default function SearchBar({
                       }`}
                     >
                       <span
-                        className="inline-flex w-11 shrink-0 items-center justify-center rounded-lg py-1 text-[10px] font-bold tracking-wider text-white shadow-2xs"
+                        className="inline-flex w-12 shrink-0 items-center justify-center rounded-lg py-1 text-[10px] font-bold tracking-wider text-white shadow-2xs"
                         style={{ backgroundColor: building.color }}
                       >
                         {building.code}
@@ -205,13 +219,13 @@ export default function SearchBar({
           ) : (
             <div className="px-4 py-5 text-center">
               <p className="text-xs font-semibold text-slate-700">
-                Gedung tidak ditemukan
+                Lokasi tidak ditemukan
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
                 Coba kata kunci seperti{' '}
                 <span className="font-semibold">FT</span>,{' '}
-                <span className="font-semibold">FKIP</span>,{' '}
-                <span className="font-semibold">Rektorat</span>, atau{' '}
+                <span className="font-semibold">Kantin</span>,{' '}
+                <span className="font-semibold">Perpus</span>, atau{' '}
                 <span className="font-semibold">Masjid</span>.
               </p>
             </div>
