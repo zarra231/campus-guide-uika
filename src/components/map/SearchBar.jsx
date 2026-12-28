@@ -26,7 +26,13 @@ export default function SearchBar({
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('touchstart', handleClickOutside, {
+      passive: true,
+    })
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('touchstart', handleClickOutside)
+    }
   }, [])
 
   const filteredBuildings = useMemo(() => {
@@ -128,7 +134,7 @@ export default function SearchBar({
           )}
         </div>
 
-        {/* Optional Right Slot (Mobile Control/Simulasi Icon Button) */}
+        {/* Optional Right Slot (Mobile StartPointDropdown) */}
         {rightSlot && <div className="shrink-0 md:hidden">{rightSlot}</div>}
       </div>
 

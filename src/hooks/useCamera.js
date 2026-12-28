@@ -48,7 +48,7 @@ export function useCamera() {
     ) {
       setStatus('unavailable')
       setErrorMessage(
-        'Kamera tidak tersedia pada browser/perangkat ini. Menampilkan latar simulasi AR.'
+        'Kamera tidak tersedia pada browser/perangkat ini. Panah 3D AR & Mini Map tetap aktif.'
       )
       return
     }
@@ -89,7 +89,7 @@ export function useCamera() {
       ) {
         setStatus('denied')
         setErrorMessage(
-          'Izin kamera ditolak. Panah 3D AR & Mini Map tetap dapat digunakan pada mode latar simulasi.'
+          'Izin kamera ditolak. Aktifkan izin kamera browser untuk tampilan AR penuh.'
         )
       } else if (
         errName === 'NotFoundError' ||
@@ -98,7 +98,7 @@ export function useCamera() {
       ) {
         setStatus('unavailable')
         setErrorMessage(
-          'Perangkat kamera tidak ditemukan. Menampilkan mode latar simulasi AR.'
+          'Perangkat kamera tidak ditemukan. Panah 3D AR & Mini Map tetap aktif.'
         )
       } else {
         setStatus('error')

@@ -15,16 +15,10 @@ export default function ARNavigationView({
   navigationProgress,
   userCoords,
   mapStyleId,
-  locationMode,
+  isLiveGpsActive,
   gpsStatus,
   gpsAccuracy,
   isLowAccuracy,
-  isSimulationPlaying,
-  simulationSpeed,
-  simulationProgress,
-  onToggleSimulationPlay,
-  onChangeSimulationSpeed,
-  onScrubSimulationProgress,
   onRecalculateRoute,
   onBackToFullMap,
   onEndNavigation,
@@ -32,11 +26,7 @@ export default function ARNavigationView({
   const camera = useCamera()
   const compass = useCompass()
 
-  const initialTargetBearing = navigationProgress?.bearingToNextWaypoint ?? 0
-  const [simulatedHeading, setSimulatedHeading] = useState(() =>
-    Math.round(initialTargetBearing)
-  )
-  const [preferSimulatedCompass, setPreferSimulatedCompass] = useState(false)
+  const [dismissedCompassPrompt, setDismissedCompassPrompt] = useState(false)
   const [isMiniMapExpanded, setIsMiniMapExpanded] = useState(false)
 
   const { startCamera, stopCamera } = camera
@@ -52,15 +42,11 @@ export default function ARNavigationView({
     }
   }, [startCamera, stopCamera, startCompass, stopCompass])
 
-  const canUseHardwareCompass =
+  const isCompassActive =
     compass.status === 'active' && typeof compass.heading === 'number'
 
-  const isCompassSimulated = preferSimulatedCompass || !canUseHardwareCompass
-
   const targetBearing = navigationProgress?.bearingToNextWaypoint ?? 0
-  const effectiveHeading = isCompassSimulated
-    ? simulatedHeading
-    : compass.heading
+  const effectiveHeading = isCompassActive ? compass.heading : targetBearing
 
   const relativeAngleDeg = useMemo(
     () => computeRelativeArrowAngle(targetBearing, effectiveHeading),
@@ -119,37 +105,23 @@ export default function ARNavigationView({
         navigationProgress={navigationProgress}
         guidance={guidance}
         relativeAngleDeg={relativeAngleDeg}
-        targetBearing={targetBearing}
-        effectiveHeading={effectiveHeading}
         isMiniMapExpanded={isMiniMapExpanded}
-        locationMode={locationMode}
+        isLiveGpsActive={isLiveGpsActive}
         gpsStatus={gpsStatus}
         gpsAccuracy={gpsAccuracy}
         isLowAccuracy={isLowAccuracy}
         cameraStatus={camera.status}
         compassStatus={compass.status}
-        isCompassSimulated={isCompassSimulated}
-        simulatedHeading={simulatedHeading}
-        onChangeSimulatedHeading={setSimulatedHeading}
-        onToggleCompassSimulationMode={() =>
-          setPreferSimulatedCompass((prev) => !prev)
-        }
-        canUseHardwareCompass={canUseHardwareCompass}
-        isSimulationPlaying={isSimulationPlaying}
-        simulationSpeed={simulationSpeed}
-        simulationProgress={simulationProgress}
-        onToggleSimulationPlay={onToggleSimulationPlay}
-        onChangeSimulationSpeed={onChangeSimulationSpeed}
-        onScrubSimulationProgress={onScrubSimulationProgress}
+        isCompassActive={isCompassActive}
         onRecalculateRoute={onRecalculateRoute}
         onBackToFullMap={handleBackToMapClean}
         onEndNavigation={handleEndNavigationClean}
       />
 
-      {/* iOS Safari DeviceOrientation Permission / Denied Card (Thumb-friendly lower-center on mobile) */}
+      {/* iOS Safari DeviceOrientation Permission / Denied Card */}
       {(compass.status === 'needs-permission' ||
         compass.status === 'denied') &&
-        !preferSimulatedCompass && (
+        !dismissedCompassPrompt && (
           <div className="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center sm:pb-4">
             <div className="w-full max-w-xs rounded-3xl border border-white/20 bg-slate-950/95 p-5 text-center text-white shadow-2xl backdrop-blur-xl">
               <div
@@ -168,7 +140,7 @@ export default function ARNavigationView({
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
                 {compass.status === 'denied'
-                  ? 'Akses orientasi perangkat ditolak browser. Anda dapat mengaktifkan izin di pengaturan Safari atau lanjut menggunakan Simulasi Kompas.'
+                  ? 'Akses orientasi perangkat ditolak browser. Aktifkan izin orientasi di pengaturan Safari agar panah 3D AR berputar otomatis.'
                   : 'Izinkan akses orientasi perangkat agar panah 3D AR berputar otomatis mengikuti arah hadap smartphone Anda.'}
               </p>
               <div className="mt-4 flex flex-col gap-2">
@@ -183,16 +155,10 @@ export default function ARNavigationView({
                 )}
                 <button
                   type="button"
-                  onClick={() => setPreferSimulatedCompass(true)}
-                  className={`min-h-[48px] w-full cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold ${
-                    compass.status === 'denied'
-                      ? 'bg-emerald-600 font-bold text-white shadow-md hover:bg-emerald-500'
-                      : 'border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-                  }`}
+                  onClick={() => setDismissedCompassPrompt(true)}
+                  className="min-h-[48px] w-full cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
                 >
-                  {compass.status === 'denied'
-                    ? 'Lanjut dengan Simulasi Kompas'
-                    : 'Gunakan Simulasi Kompas'}
+                  Tutup
                 </button>
               </div>
             </div>

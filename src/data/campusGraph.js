@@ -184,17 +184,6 @@ export const CAMPUS_GRAPH = {
   ],
 }
 
-export const BUILDING_NODE_MAP = CAMPUS_GRAPH.nodes.reduce((acc, node) => {
-  if (node.buildingId) {
-    acc[node.buildingId] = node.id
-  }
-  return acc
-}, {})
-
 export function getGraphNodeById(nodeId, graph = CAMPUS_GRAPH) {
   return graph.nodes.find((node) => node.id === nodeId) || null
-}
-
-export function getEntryNodeIdForBuilding(buildingId) {
-  return BUILDING_NODE_MAP[buildingId] || null
 }

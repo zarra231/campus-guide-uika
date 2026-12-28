@@ -1,47 +1,19 @@
 import { useState } from 'react'
 import {
   AlertTriangle,
-  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
-  CornerUpLeft,
-  CornerUpRight,
   Footprints,
   Info,
   Map as MapIcon,
-  MoveUpLeft,
-  MoveUpRight,
-  Pause,
-  Play,
   RefreshCw,
-  SlidersHorizontal,
   Square,
-  Target,
-  Undo2,
   X,
 } from 'lucide-react'
-
-function GuidanceIcon({ guidanceKey, className = 'h-6 w-6 shrink-0' }) {
-  const props = { className, strokeWidth: 2.5 }
-
-  switch (guidanceKey) {
-    case 'right':
-      return <CornerUpRight {...props} />
-    case 'left':
-      return <CornerUpLeft {...props} />
-    case 'slight-right':
-      return <MoveUpRight {...props} />
-    case 'slight-left':
-      return <MoveUpLeft {...props} />
-    case 'u-turn':
-      return <Undo2 {...props} />
-    case 'straight':
-    default:
-      return <ArrowUp {...props} />
-  }
-}
+import DirectionArrowIcon from '../common/DirectionArrowIcon'
+import { normalizeAngle } from '../../engine/arMath'
 
 const ACCENT_ICON_STYLE = {
   emerald: 'bg-emerald-500/25 text-emerald-300 ring-emerald-400/35',
@@ -55,64 +27,40 @@ export default function NavigationHUD({
   navigationProgress,
   guidance,
   relativeAngleDeg = 0,
-  targetBearing,
-  effectiveHeading,
   isMiniMapExpanded = false,
-  locationMode,
+  isLiveGpsActive = false,
   gpsStatus,
   gpsAccuracy,
   isLowAccuracy,
   cameraStatus,
   compassStatus,
-  isCompassSimulated,
-  simulatedHeading,
-  onChangeSimulatedHeading,
-  onToggleCompassSimulationMode,
-  canUseHardwareCompass,
-  isSimulationPlaying,
-  simulationSpeed,
-  simulationProgress,
-  onToggleSimulationPlay,
-  onChangeSimulationSpeed,
-  onScrubSimulationProgress,
+  isCompassActive = false,
   onRecalculateRoute,
   onBackToFullMap,
   onEndNavigation,
 }) {
   const [showSensorDetails, setShowSensorDetails] = useState(false)
-  // Simulation drawer is COLLAPSED by default for a clean Live View camera experience
-  const [isSimDrawerOpen, setIsSimDrawerOpen] = useState(false)
-
-  const showSimulationToggle =
-    locationMode === 'simulation' || isCompassSimulated
 
   const accent = guidance?.accent || 'emerald'
   const iconStyle = ACCENT_ICON_STYLE[accent] || ACCENT_ICON_STYLE.emerald
 
-  const normalizedAngle = ((relativeAngleDeg % 360) + 360) % 360
-  const showRightCue = normalizedAngle >= 45 && normalizedAngle <= 180
-  const showLeftCue = normalizedAngle > 180 && normalizedAngle <= 315
+  const normalizedAngle = normalizeAngle(relativeAngleDeg)
+  const showRightCue =
+    isCompassActive && normalizedAngle >= 45 && normalizedAngle <= 180
+  const showLeftCue =
+    isCompassActive && normalizedAngle > 180 && normalizedAngle <= 315
 
-  const percentDisplay = Math.round(
-    Math.max(0, Math.min(1, simulationProgress || 0)) * 100
-  )
-
-  const handleAdjustHeading = (deltaDeg) => {
-    const next = (((simulatedHeading + deltaDeg) % 360) + 360) % 360
-    onChangeSimulatedHeading?.(Math.round(next))
-  }
+  const showNoCompassBanner = compassStatus === 'unsupported'
 
   // Compact 3-dot sensor status colors
   const gpsDotColor =
-    locationMode === 'simulation'
-      ? 'bg-indigo-400'
-      : gpsStatus === 'active'
-        ? isLowAccuracy
-          ? 'bg-amber-400'
-          : 'bg-emerald-400'
-        : gpsStatus === 'requesting'
-          ? 'bg-sky-400 animate-pulse'
-          : 'bg-rose-400'
+    isLiveGpsActive && gpsStatus === 'active'
+      ? isLowAccuracy
+        ? 'bg-amber-400'
+        : 'bg-emerald-400'
+      : gpsStatus === 'requesting'
+        ? 'bg-sky-400 animate-pulse'
+        : 'bg-slate-400'
 
   const camDotColor =
     cameraStatus === 'active'
@@ -121,12 +69,11 @@ export default function NavigationHUD({
         ? 'bg-sky-400 animate-pulse'
         : 'bg-amber-400'
 
-  const kmpDotColor =
-    !isCompassSimulated && compassStatus === 'active'
-      ? 'bg-emerald-400'
-      : compassStatus === 'needs-permission'
-        ? 'bg-amber-400 animate-pulse'
-        : 'bg-cyan-400'
+  const kmpDotColor = isCompassActive
+    ? 'bg-emerald-400'
+    : compassStatus === 'needs-permission'
+      ? 'bg-amber-400 animate-pulse'
+      : 'bg-slate-400'
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between">
@@ -157,7 +104,7 @@ export default function NavigationHUD({
           </button>
         </div>
 
-        {/* Row 2 (Mobile-only compact Direction Card aligned right of MiniMap, <= 112px total column height) */}
+        {/* Row 2 (Mobile-only compact Direction Card aligned right of MiniMap) */}
         <div
           className={`w-full max-w-[260px] transition-all duration-200 sm:hidden ${
             isMiniMapExpanded
@@ -169,9 +116,10 @@ export default function NavigationHUD({
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${iconStyle}`}
             >
-              <GuidanceIcon
-                guidanceKey={guidance?.key}
+              <DirectionArrowIcon
+                direction={guidance?.key}
                 className="h-5 w-5 shrink-0"
+                strokeWidth={2.5}
               />
             </div>
 
@@ -208,35 +156,38 @@ export default function NavigationHUD({
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Lokasi (GPS)</span>
                 <span className="font-semibold text-white">
-                  {locationMode === 'simulation'
-                    ? 'Mode Simulasi'
-                    : gpsStatus === 'active'
-                      ? gpsAccuracy !== null
-                        ? `Aktif (±${gpsAccuracy} m)`
-                        : 'Aktif'
-                      : gpsStatus}
+                  {isLiveGpsActive && gpsStatus === 'active'
+                    ? gpsAccuracy !== null
+                      ? `Aktif (±${gpsAccuracy} m)`
+                      : 'Aktif'
+                    : gpsStatus === 'requesting'
+                      ? 'Mencari...'
+                      : 'Titik Awal Manual'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Kamera (CAM)</span>
                 <span className="font-semibold text-white">
-                  {cameraStatus === 'active' ? 'Aktif' : 'Latar Simulasi'}
+                  {cameraStatus === 'active' ? 'Aktif' : 'Tidak Tersedia'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Kompas (KMP)</span>
                 <span className="font-semibold text-white">
-                  {!isCompassSimulated && compassStatus === 'active'
-                    ? 'Sensor HP Aktif'
-                    : 'Simulasi Manual'}
+                  {isCompassActive
+                    ? 'Sensor Aktif'
+                    : compassStatus === 'needs-permission'
+                      ? 'Menunggu Izin'
+                      : 'Tidak Terdeteksi'}
                 </span>
               </div>
             </div>
 
             <p className="mt-2.5 text-[11px] leading-relaxed text-slate-300">
               <strong className="text-amber-300">Kalibrasi Kompas:</strong>{' '}
-              Gerakkan HP membentuk pola <strong className="text-white">angka 8 (∞)</strong>{' '}
-              jauh dari benda logam jika arah panah terasa melenceng.
+              Gerakkan HP membentuk pola{' '}
+              <strong className="text-white">angka 8 (∞)</strong> jauh dari
+              benda logam jika arah panah terasa melenceng.
             </p>
           </div>
         )}
@@ -248,7 +199,7 @@ export default function NavigationHUD({
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${iconStyle}`}
           >
-            <GuidanceIcon guidanceKey={guidance?.key} />
+            <DirectionArrowIcon direction={guidance?.key} strokeWidth={2.5} />
           </div>
 
           <div className="min-w-0 pr-1">
@@ -295,141 +246,19 @@ export default function NavigationHUD({
         </div>
       )}
 
-      {/* ==================== BOTTOM THUMB-ZONE ACTION DOCK + COLLAPSIBLE SIMULATION DRAWER ==================== */}
+      {/* ==================== BOTTOM THUMB-ZONE ACTION DOCK ==================== */}
       <div className="pointer-events-auto mx-auto mt-auto flex w-full max-w-[460px] flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-5">
-        {/* Collapsible Simulation Drawer (Slides open directly above the bottom dock) */}
-        {showSimulationToggle && isSimDrawerOpen && (
-          <div className="w-full space-y-3 rounded-2xl border border-white/15 bg-slate-950/88 p-3.5 text-white shadow-2xl backdrop-blur-xl">
-            {/* Compass Simulation */}
-            {isCompassSimulated && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold text-cyan-200 tabular-nums">
-                    Kompas {String(Math.round(effectiveHeading || 0)).padStart(3, '0')}°
-                    <span className="ml-1.5 text-slate-400">
-                      (Target {String(Math.round(targetBearing || 0)).padStart(3, '0')}°)
-                    </span>
-                  </span>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustHeading(-45)}
-                      className="min-h-[30px] cursor-pointer rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-white/20"
-                    >
-                      -45°
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeSimulatedHeading?.(Math.round(targetBearing || 0))
-                      }
-                      className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200 ring-1 ring-emerald-400/35 hover:bg-emerald-500/40"
-                    >
-                      <Target className="h-2.5 w-2.5" />
-                      <span>Ikuti Rute</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustHeading(45)}
-                      className="min-h-[30px] cursor-pointer rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-white/20"
-                    >
-                      +45°
-                    </button>
-                  </div>
-                </div>
-
-                <input
-                  type="range"
-                  min={0}
-                  max={359}
-                  step={1}
-                  value={Math.round(simulatedHeading)}
-                  onChange={(event) =>
-                    onChangeSimulatedHeading?.(Number(event.target.value))
-                  }
-                  aria-label="Simulasi arah hadap kompas 0 sampai 360 derajat"
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-white/20 accent-cyan-400"
-                />
-              </div>
-            )}
-
-            {canUseHardwareCompass && (
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={onToggleCompassSimulationMode}
-                  className="cursor-pointer text-[10px] font-semibold text-cyan-300 underline hover:text-cyan-200"
-                >
-                  {isCompassSimulated
-                    ? 'Gunakan Sensor Kompas HP'
-                    : 'Beralih ke Simulasi Kompas'}
-                </button>
-              </div>
-            )}
-
-            {/* Walk Simulation */}
-            {locationMode === 'simulation' && (
-              <div className="space-y-2 border-t border-white/10 pt-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={onToggleSimulationPlay}
-                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-xl bg-indigo-500 px-3 py-1 text-[11px] font-bold text-white hover:bg-indigo-400"
-                    >
-                      {isSimulationPlaying ? (
-                        <>
-                          <Pause className="h-3.5 w-3.5" />
-                          <span>Pause</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-3.5 w-3.5" />
-                          <span>
-                            {percentDisplay >= 100 ? 'Ulangi' : 'Jalan'}
-                          </span>
-                        </>
-                      )}
-                    </button>
-
-                    <div className="inline-flex rounded-xl bg-white/10 p-0.5">
-                      {[1, 3].map((spd) => (
-                        <button
-                          key={spd}
-                          type="button"
-                          onClick={() => onChangeSimulationSpeed?.(spd)}
-                          className={`min-h-[30px] cursor-pointer rounded-lg px-2.5 py-0.5 text-[10px] font-bold transition-colors ${
-                            simulationSpeed === spd
-                              ? 'bg-white text-slate-950'
-                              : 'text-slate-300 hover:text-white'
-                          }`}
-                        >
-                          {spd}x
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <span className="font-mono text-[11px] font-bold tabular-nums text-indigo-200">
-                    {percentDisplay}%
-                  </span>
-                </div>
-
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={percentDisplay}
-                  onChange={(event) =>
-                    onScrubSimulationProgress?.(Number(event.target.value) / 100)
-                  }
-                  aria-label="Slider progres simulasi perjalanan"
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-white/20 accent-indigo-400"
-                />
-              </div>
-            )}
+        {/* Clean Info Banner on Devices Without Compass (e.g. Desktop/Laptop) */}
+        {showNoCompassBanner && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/82 px-3.5 py-2.5 text-xs text-slate-200 shadow-xl backdrop-blur-xl"
+          >
+            <Compass className="h-4 w-4 shrink-0 text-amber-300" />
+            <span className="leading-snug">
+              Sensor kompas tidak terdeteksi di perangkat ini. Buka di
+              smartphone untuk navigasi AR penuh.
+            </span>
           </div>
         )}
 
@@ -464,7 +293,7 @@ export default function NavigationHUD({
           </div>
 
           {/* Slim Off-Route Alert Banner directly above Action Row */}
-          {locationMode === 'gps' && navigationProgress?.isOffRoute && (
+          {isLiveGpsActive && navigationProgress?.isOffRoute && (
             <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/20 px-3 py-1.5">
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold text-amber-200">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-300" />
@@ -491,22 +320,6 @@ export default function NavigationHUD({
               <MapIcon className="h-4 w-4 shrink-0" />
               <span>Peta</span>
             </button>
-
-            {showSimulationToggle && (
-              <button
-                type="button"
-                onClick={() => setIsSimDrawerOpen((prev) => !prev)}
-                aria-expanded={isSimDrawerOpen}
-                className={`flex min-h-[46px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-bold transition-colors active:scale-[0.98] ${
-                  isSimDrawerOpen
-                    ? 'border-cyan-400/50 bg-cyan-500/25 text-cyan-100'
-                    : 'border-white/15 bg-white/10 text-slate-100 hover:bg-white/20'
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4 shrink-0 text-cyan-300" />
-                <span>Simulasi</span>
-              </button>
-            )}
 
             <button
               type="button"

@@ -1,12 +1,11 @@
 // ============================================================================
-// MESIN PELACAK NAVIGASI PEJALAN KAKI — ARAHIN (TAHAP 3)
+// MESIN PELACAK NAVIGASI PEJALAN KAKI — ARAHIN
 // ============================================================================
 // Fungsi murni untuk melacak progres pengguna sepanjang rute Dijkstra:
 // - Kemajuan waypoint otomatis (threshold <= 8 meter + skip-ahead)
 // - Sisa jarak nyata mengikuti segmen rute (bukan garis lurus)
 // - Estimasi waktu & petunjuk belokan langkah berikutnya
 // - Deteksi tiba di tujuan (<= 12 meter) & deteksi melenceng (off-route)
-// - Interpolasi posisi halus sepanjang polyline untuk Mode Simulasi Berjalan
 // ============================================================================
 
 import {
@@ -115,8 +114,8 @@ export function evaluateNavigationProgress(
     : 1
   let wpIndex = Math.max(1, Math.min(lastIndex, safeWaypointIndex))
 
-  // 1. Jika pengguna berada sangat dekat di atas segmen yang lebih maju
-  //    (misal saat slider simulasi digeser atau berjalan cepat), majukan wpIndex
+  // 1. Jika pengguna berada sangat dekat di atas segmen yang lebih maju,
+  //    majukan wpIndex secara otomatis
   let bestSegIndex = wpIndex
   let bestSegDist = distancePointToSegmentMeters(
     userCoords,
@@ -255,62 +254,4 @@ export function evaluateNavigationProgress(
     passedCoordinates,
     remainingCoordinates,
   }
-}
-
-/**
- * Menghitung posisi interpolasi halus [lat, lng] di sepanjang polyline rute
- * berdasarkan rasio progres (0 sampai 1) proporsional terhadap jarak nyata (meter).
- *
- * @param {Array<[number, number]>} routeCoordinates
- * @param {number} progressRatio - Nilai dalam rentang [0, 1]
- * @returns {[number, number] | null}
- */
-export function interpolatePositionAlongRoute(routeCoordinates, progressRatio) {
-  if (!Array.isArray(routeCoordinates) || routeCoordinates.length === 0) {
-    return null
-  }
-  if (routeCoordinates.length === 1) {
-    return routeCoordinates[0]
-  }
-
-  const ratio = Math.max(0, Math.min(1, Number(progressRatio) || 0))
-  if (ratio === 0) return routeCoordinates[0]
-  if (ratio === 1) return routeCoordinates[routeCoordinates.length - 1]
-
-  const segmentLengths = []
-  let totalLength = 0
-
-  for (let i = 0; i < routeCoordinates.length - 1; i += 1) {
-    const len = calculateDistanceMeters(
-      routeCoordinates[i],
-      routeCoordinates[i + 1]
-    )
-    segmentLengths.push(len)
-    totalLength += len
-  }
-
-  if (totalLength <= 0) {
-    return routeCoordinates[0]
-  }
-
-  const targetDistance = totalLength * ratio
-  let accumulated = 0
-
-  for (let i = 0; i < segmentLengths.length; i += 1) {
-    const segLen = segmentLengths[i]
-    if (accumulated + segLen >= targetDistance || i === segmentLengths.length - 1) {
-      const localRatio =
-        segLen > 0 ? Math.max(0, Math.min(1, (targetDistance - accumulated) / segLen)) : 0
-      const [latA, lngA] = routeCoordinates[i]
-      const [latB, lngB] = routeCoordinates[i + 1]
-
-      return [
-        Number((latA + (latB - latA) * localRatio).toFixed(6)),
-        Number((lngA + (lngB - lngA) * localRatio).toFixed(6)),
-      ]
-    }
-    accumulated += segLen
-  }
-
-  return routeCoordinates[routeCoordinates.length - 1]
 }

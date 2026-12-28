@@ -4,12 +4,11 @@
 // Produksi 100% menggunakan Citra Satelit GPS asli kawasan UIKA Bogor:
 // - Utama: Google Satellite multi-subdomain (tajam di zoom 17–20)
 // - Fallback otomatis: Esri World Imagery (bila tileerror > 3)
-// - Khusus Dev Coordinate Picker: tersedia opsi tambahan "Satelit + Label"
 // ============================================================================
 
 export const DEFAULT_MAP_STYLE_ID = 'satellite'
 
-export const SATELLITE_STYLE = {
+const SATELLITE_STYLE = {
   id: 'satellite',
   label: 'Satelit',
   fullLabel: 'Satelit UIKA',
@@ -30,33 +29,8 @@ export const SATELLITE_STYLE = {
   },
 }
 
-export const MAP_STYLES = [SATELLITE_STYLE]
-
-// Sumber tile khusus panel Developer Coordinate Picker
-export const PICKER_EXTRA_TILE_SOURCES = [
-  SATELLITE_STYLE,
-  {
-    id: 'google-hybrid',
-    label: 'Satelit + Label',
-    fullLabel: 'Satelit + Label',
-    description: 'Foto satelit dengan label gedung Google (khusus tagging)',
-    url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
-    options: {
-      subdomains: ['0', '1', '2', '3'],
-      maxNativeZoom: 20,
-      maxZoom: 21,
-      attribution: '© Google Hybrid',
-    },
-    fallbackUrl: SATELLITE_STYLE.fallbackUrl,
-    fallbackOptions: SATELLITE_STYLE.fallbackOptions,
-  },
-]
-
-export function getMapStyleById(styleId) {
-  return (
-    PICKER_EXTRA_TILE_SOURCES.find((style) => style.id === styleId) ||
-    SATELLITE_STYLE
-  )
+export function getMapStyleById() {
+  return SATELLITE_STYLE
 }
 
 export const CAMPUS_CONFIG = {

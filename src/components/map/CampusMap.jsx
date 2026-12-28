@@ -6,7 +6,6 @@ import {
   DEFAULT_MAP_STYLE_ID,
   getMapStyleById,
 } from '../../data/campusConfig'
-import { CAMPUS_GRAPH } from '../../data/campusGraph'
 
 function escapeHtml(text) {
   return String(text)
@@ -14,10 +13,6 @@ function escapeHtml(text) {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-}
-
-function roundCoord(value) {
-  return Number(value.toFixed(6))
 }
 
 function getCategoryIconSvg(iconType) {
@@ -84,55 +79,6 @@ function createUserLocationIcon(label) {
   })
 }
 
-function createPickerBuildingIcon(building, isEdgeStart, isTarget) {
-  const accentColor = building.color || '#047857'
-  const safeCode = escapeHtml(building.code)
-  const safeName = escapeHtml(building.name)
-
-  const classes = [
-    'picker-bldg-pin',
-    isEdgeStart ? 'picker-bldg-pin--edge-start' : '',
-    isTarget ? 'picker-bldg-pin--target' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  return L.divIcon({
-    className: 'campus-pin-wrapper',
-    html: `
-      <div class="${classes}" style="--pin-accent: ${accentColor};" title="${safeName} (geser untuk ubah posisi)">
-        ${isEdgeStart ? '<span class="picker-ring-pulse" aria-hidden="true"></span>' : ''}
-        <span class="picker-bldg-pin__dot" aria-hidden="true"></span>
-        <span class="picker-bldg-pin__code">${safeCode}</span>
-      </div>
-    `,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-  })
-}
-
-function createPickerJunctionIcon(nodeId, isEdgeStart) {
-  const safeId = escapeHtml(nodeId)
-  const classes = [
-    'picker-junction-pin',
-    isEdgeStart ? 'picker-junction-pin--edge-start' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  return L.divIcon({
-    className: 'campus-pin-wrapper',
-    html: `
-      <div class="${classes}" title="Persimpangan ${safeId} (geser untuk ubah posisi)">
-        ${isEdgeStart ? '<span class="picker-ring-pulse" aria-hidden="true"></span>' : ''}
-        <span>${safeId}</span>
-      </div>
-    `,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-  })
-}
-
 export default function CampusMap({
   buildings,
   allBuildings = buildings,
@@ -141,29 +87,14 @@ export default function CampusMap({
   mapStyleId = DEFAULT_MAP_STYLE_ID,
   activeRoute = null,
   startNode = null,
-  showGraphDebug = false,
-  graph = CAMPUS_GRAPH,
-  // Live GPS, Walk Simulation, & Navigation Tracking
   userCoords = null,
   userAccuracy = null,
-  locationMode = 'simulation',
+  isLiveGpsActive = false,
   isNavigating = false,
   navigationProgress = null,
   followUser = false,
   onFollowUserChange = null,
   hasBottomSheet = false,
-  // Optional Developer Coordinate Picker props
-  isPickerEnabled = false,
-  pickerBuildings = allBuildings,
-  pickerData = null,
-  pickerActiveBuildingId = null,
-  pickerEdgeStartId = null,
-  pickerFocusRequest = null,
-  onPickerMapClick = null,
-  onPickerNodeClick = null,
-  onPickerBuildingDrag = null,
-  onPickerJunctionDrag = null,
-  onCursorCoordsChange = null,
   onTileError = null,
   onTileLoad = null,
 }) {
@@ -178,20 +109,10 @@ export default function CampusMap({
   const accuracyCircleRef = useRef(null)
   const lastFittedRouteKeyRef = useRef(null)
 
-  const isPickerEnabledRef = useRef(isPickerEnabled)
   const onSelectBuildingRef = useRef(onSelectBuilding)
   const onFollowUserChangeRef = useRef(onFollowUserChange)
-  const onPickerMapClickRef = useRef(onPickerMapClick)
-  const onPickerNodeClickRef = useRef(onPickerNodeClick)
-  const onPickerBuildingDragRef = useRef(onPickerBuildingDrag)
-  const onPickerJunctionDragRef = useRef(onPickerJunctionDrag)
-  const onCursorCoordsChangeRef = useRef(onCursorCoordsChange)
   const onTileErrorRef = useRef(onTileError)
   const onTileLoadRef = useRef(onTileLoad)
-
-  useEffect(() => {
-    isPickerEnabledRef.current = isPickerEnabled
-  }, [isPickerEnabled])
 
   useEffect(() => {
     onSelectBuildingRef.current = onSelectBuilding
@@ -200,26 +121,6 @@ export default function CampusMap({
   useEffect(() => {
     onFollowUserChangeRef.current = onFollowUserChange
   }, [onFollowUserChange])
-
-  useEffect(() => {
-    onPickerMapClickRef.current = onPickerMapClick
-  }, [onPickerMapClick])
-
-  useEffect(() => {
-    onPickerNodeClickRef.current = onPickerNodeClick
-  }, [onPickerNodeClick])
-
-  useEffect(() => {
-    onPickerBuildingDragRef.current = onPickerBuildingDrag
-  }, [onPickerBuildingDrag])
-
-  useEffect(() => {
-    onPickerJunctionDragRef.current = onPickerJunctionDrag
-  }, [onPickerJunctionDrag])
-
-  useEffect(() => {
-    onCursorCoordsChangeRef.current = onCursorCoordsChange
-  }, [onCursorCoordsChange])
 
   useEffect(() => {
     onTileErrorRef.current = onTileError
@@ -255,34 +156,12 @@ export default function CampusMap({
 
     map.setView(center, Math.min(defaultZoom, 18), { animate: false })
 
-    map.on('click', (event) => {
-      if (isPickerEnabledRef.current) {
-        onPickerMapClickRef.current?.([
-          roundCoord(event.latlng.lat),
-          roundCoord(event.latlng.lng),
-        ])
-        return
-      }
+    map.on('click', () => {
       onSelectBuildingRef.current?.(null)
     })
 
     map.on('dragstart', () => {
       onFollowUserChangeRef.current?.(false)
-    })
-
-    map.on('mousemove', (event) => {
-      if (isPickerEnabledRef.current) {
-        onCursorCoordsChangeRef.current?.([
-          roundCoord(event.latlng.lat),
-          roundCoord(event.latlng.lng),
-        ])
-      }
-    })
-
-    map.on('mouseout', () => {
-      if (isPickerEnabledRef.current) {
-        onCursorCoordsChangeRef.current?.(null)
-      }
     })
 
     const rafId = window.requestAnimationFrame(() => {
@@ -335,7 +214,7 @@ export default function CampusMap({
     }
   }, [mapInstance])
 
-  // 3. Base Tile Layer (local layer instance per [mapInstance, mapStyleId] — StrictMode safe)
+  // 3. Satellite Base Tile Layer (Google Satellite primary + automatic Esri fallback)
   useEffect(() => {
     if (!mapInstance) return
 
@@ -351,7 +230,6 @@ export default function CampusMap({
         mapInstance.removeLayer(activeTileLayer)
       }
 
-      // Pastikan crossOrigin tidak diaktifkan agar tile publik tidak terblokir CORS
       const { crossOrigin: _omitCrossOrigin, ...safeOptions } = options || {}
       const tileLayer = L.tileLayer(url, safeOptions)
 
@@ -366,11 +244,7 @@ export default function CampusMap({
         const failedUrl = event?.tile?.src || url
         errorCount += 1
 
-        if (
-          !isFallbackLayer &&
-          style.fallbackUrl &&
-          !switchedToFallback
-        ) {
+        if (!isFallbackLayer && style.fallbackUrl && !switchedToFallback) {
           console.warn(
             `[CampusMap] Tile utama gagal (${errorCount}):`,
             failedUrl,
@@ -433,7 +307,7 @@ export default function CampusMap({
     }
   }, [mapInstance, mapStyleId])
 
-  // 4. Subtle UIKA Campus Boundary Highlight Polygon (Satellite contrast)
+  // 4. Subtle UIKA Campus Boundary Highlight Polygon
   useEffect(() => {
     if (!mapInstance) return
 
@@ -457,7 +331,7 @@ export default function CampusMap({
     }
   }, [mapInstance])
 
-  // 5. Filtered Building Pin Markers (capsule + category icon + precision bottom tail)
+  // 5. Filtered Building Pin Markers
   useEffect(() => {
     if (!mapInstance) return
 
@@ -468,8 +342,6 @@ export default function CampusMap({
       }
     })
     markers.clear()
-
-    if (isPickerEnabled) return
 
     const createdMarkers = []
     buildings.forEach((building) => {
@@ -498,11 +370,11 @@ export default function CampusMap({
       })
       markers.clear()
     }
-  }, [mapInstance, buildings, isPickerEnabled])
+  }, [mapInstance, buildings])
 
   // 6. Sync active marker styling + smooth flyTo on building selection
   useEffect(() => {
-    if (!mapInstance || isPickerEnabled) return
+    if (!mapInstance) return
 
     const selectedId = selectedBuilding?.id ?? null
     const destinationId = activeRoute?.destinationBuildingId ?? null
@@ -552,11 +424,10 @@ export default function CampusMap({
     buildings,
     selectedBuilding,
     activeRoute?.destinationBuildingId,
-    isPickerEnabled,
     isNavigating,
   ])
 
-  // 7. Live Blue User Dot + Semi-Transparent GPS Accuracy Circle
+  // 7. Live Blue User / Start Point Dot + Semi-Transparent GPS Accuracy Circle
   useEffect(() => {
     if (!mapInstance) return
 
@@ -578,7 +449,7 @@ export default function CampusMap({
   useEffect(() => {
     if (!mapInstance) return
 
-    if (isPickerEnabled || !effectiveUserCoords) {
+    if (!effectiveUserCoords) {
       if (userMarkerRef.current && mapInstance.hasLayer(userMarkerRef.current)) {
         mapInstance.removeLayer(userMarkerRef.current)
       }
@@ -593,12 +464,11 @@ export default function CampusMap({
       return
     }
 
-    const tooltipLabel =
-      locationMode === 'gps'
-        ? userAccuracy !== null
-          ? `Lokasi GPS Anda (±${userAccuracy}m)`
-          : 'Lokasi GPS Anda'
-        : `Titik Simulasi (${startNode?.label || 'Kampus UIKA'})`
+    const tooltipLabel = isLiveGpsActive
+      ? userAccuracy !== null
+        ? `Lokasi GPS Anda (±${userAccuracy}m)`
+        : 'Lokasi GPS Anda'
+      : `Titik Awal: ${startNode?.label || 'Kampus UIKA'}`
 
     if (
       !userMarkerRef.current ||
@@ -624,9 +494,7 @@ export default function CampusMap({
     }
 
     const showAccuracyRing =
-      locationMode === 'gps' &&
-      Number.isFinite(userAccuracy) &&
-      userAccuracy > 0
+      isLiveGpsActive && Number.isFinite(userAccuracy) && userAccuracy > 0
 
     if (showAccuracyRing) {
       if (
@@ -659,15 +527,13 @@ export default function CampusMap({
     mapInstance,
     effectiveUserCoords,
     userAccuracy,
-    locationMode,
+    isLiveGpsActive,
     startNode?.label,
-    isPickerEnabled,
   ])
 
   // 8. Smooth Follow-User Camera Tracking
   useEffect(() => {
-    if (!mapInstance || isPickerEnabled || !followUser || !effectiveUserCoords)
-      return
+    if (!mapInstance || !followUser || !effectiveUserCoords) return
 
     const zoom = mapInstance.getZoom()
     const projected = mapInstance.project(effectiveUserCoords, zoom)
@@ -693,23 +559,13 @@ export default function CampusMap({
       duration: 0.35,
       noMoveStart: true,
     })
-  }, [
-    mapInstance,
-    effectiveUserCoords,
-    followUser,
-    isPickerEnabled,
-    isNavigating,
-  ])
+  }, [mapInstance, effectiveUserCoords, followUser, isNavigating])
 
   // 9. Clean Modern Route Polyline (Split Passed vs Remaining during Navigation)
   useEffect(() => {
     if (!mapInstance) return
 
-    if (
-      isPickerEnabled ||
-      !activeRoute?.found ||
-      !activeRoute.coordinates?.length
-    ) {
+    if (!activeRoute?.found || !activeRoute.coordinates?.length) {
       lastFittedRouteKeyRef.current = null
       return
     }
@@ -849,177 +705,7 @@ export default function CampusMap({
         mapInstance.removeLayer(routeGroup)
       }
     }
-  }, [mapInstance, activeRoute, isNavigating, navigationProgress, isPickerEnabled])
-
-  // 10. Optional Developer Graph Debug Overlay
-  useEffect(() => {
-    if (!mapInstance || isPickerEnabled || !showGraphDebug || !graph?.nodes?.length)
-      return
-
-    const debugGroup = L.layerGroup().addTo(mapInstance)
-    const nodeMap = new Map(graph.nodes.map((node) => [node.id, node]))
-
-    graph.edges.forEach(([idA, idB]) => {
-      const nodeA = nodeMap.get(idA)
-      const nodeB = nodeMap.get(idB)
-      if (!nodeA || !nodeB) return
-
-      L.polyline([nodeA.coords, nodeB.coords], {
-        color: '#38bdf8',
-        weight: 2.5,
-        opacity: 0.75,
-        dashArray: '4 6',
-        interactive: false,
-      }).addTo(debugGroup)
-    })
-
-    graph.nodes.forEach((node) => {
-      const fillColor =
-        node.type === 'gate'
-          ? '#d97706'
-          : node.type === 'building'
-            ? '#059669'
-            : '#0284c7'
-
-      const marker = L.circleMarker(node.coords, {
-        radius: node.type === 'junction' ? 4 : 5,
-        color: '#ffffff',
-        weight: 1.5,
-        fillColor,
-        fillOpacity: 0.95,
-      })
-
-      marker.bindTooltip(`${node.id} • ${node.label}`, {
-        direction: 'top',
-        offset: [0, -6],
-        className: 'campus-tooltip',
-      })
-
-      marker.addTo(debugGroup)
-    })
-
-    return () => {
-      if (mapInstance.hasLayer(debugGroup)) {
-        mapInstance.removeLayer(debugGroup)
-      }
-    }
-  }, [mapInstance, showGraphDebug, graph, isPickerEnabled])
-
-  // 11. Optional Developer Coordinate Picker Layers
-  useEffect(() => {
-    if (!mapInstance || !isPickerEnabled || !pickerData) return
-
-    const pickerGroup = L.layerGroup().addTo(mapInstance)
-    const { buildingsCoords = {}, junctionNodes = [], edges = [] } = pickerData
-
-    const pointCoordsMap = new Map()
-    Object.entries(buildingsCoords).forEach(([bId, coords]) => {
-      if (Array.isArray(coords) && coords.length === 2) {
-        pointCoordsMap.set(bId, coords)
-      }
-    })
-    junctionNodes.forEach((node) => {
-      if (Array.isArray(node.coords) && node.coords.length === 2) {
-        pointCoordsMap.set(node.id, node.coords)
-      }
-    })
-
-    edges.forEach(([idA, idB]) => {
-      const coordA = pointCoordsMap.get(idA)
-      const coordB = pointCoordsMap.get(idB)
-      if (!coordA || !coordB) return
-
-      L.polyline([coordA, coordB], {
-        color: '#0f172a',
-        weight: 6.5,
-        opacity: 0.65,
-        lineCap: 'round',
-        interactive: false,
-      }).addTo(pickerGroup)
-
-      L.polyline([coordA, coordB], {
-        color: '#22d3ee',
-        weight: 3.5,
-        opacity: 0.98,
-        lineCap: 'round',
-        interactive: false,
-      }).addTo(pickerGroup)
-    })
-
-    junctionNodes.forEach((node) => {
-      if (!Array.isArray(node.coords) || node.coords.length !== 2) return
-
-      const isEdgeStart = pickerEdgeStartId === node.id
-      const marker = L.marker(node.coords, {
-        icon: createPickerJunctionIcon(node.id, isEdgeStart),
-        draggable: true,
-        zIndexOffset: isEdgeStart ? 750 : 500,
-      })
-
-      marker.on('click', (event) => {
-        L.DomEvent.stopPropagation(event)
-        onPickerNodeClickRef.current?.(node.id)
-      })
-
-      marker.on('dragend', () => {
-        const pos = marker.getLatLng()
-        onPickerJunctionDragRef.current?.(node.id, [
-          roundCoord(pos.lat),
-          roundCoord(pos.lng),
-        ])
-      })
-
-      marker.addTo(pickerGroup)
-    })
-
-    pickerBuildings.forEach((building) => {
-      const coords = buildingsCoords[building.id]
-      if (!Array.isArray(coords) || coords.length !== 2) return
-
-      const isEdgeStart = pickerEdgeStartId === building.id
-      const isTarget = pickerActiveBuildingId === building.id
-
-      const marker = L.marker(coords, {
-        icon: createPickerBuildingIcon(building, isEdgeStart, isTarget),
-        draggable: true,
-        zIndexOffset: isEdgeStart ? 800 : 650,
-      })
-
-      marker.on('click', (event) => {
-        L.DomEvent.stopPropagation(event)
-        onPickerNodeClickRef.current?.(building.id)
-      })
-
-      marker.on('dragend', () => {
-        const pos = marker.getLatLng()
-        onPickerBuildingDragRef.current?.(building.id, [
-          roundCoord(pos.lat),
-          roundCoord(pos.lng),
-        ])
-      })
-
-      marker.addTo(pickerGroup)
-    })
-
-    return () => {
-      if (mapInstance.hasLayer(pickerGroup)) {
-        mapInstance.removeLayer(pickerGroup)
-      }
-    }
-  }, [
-    mapInstance,
-    isPickerEnabled,
-    pickerData,
-    pickerBuildings,
-    pickerActiveBuildingId,
-    pickerEdgeStartId,
-  ])
-
-  useEffect(() => {
-    if (!mapInstance || !isPickerEnabled || !pickerFocusRequest?.coords) return
-    const targetZoom = Math.max(mapInstance.getZoom(), 19)
-    mapInstance.flyTo(pickerFocusRequest.coords, targetZoom, { duration: 0.6 })
-  }, [mapInstance, pickerFocusRequest, isPickerEnabled])
+  }, [mapInstance, activeRoute, isNavigating, navigationProgress])
 
   const handleZoomIn = () => {
     mapInstance?.zoomIn(1)
@@ -1070,15 +756,10 @@ export default function CampusMap({
       ? fallbackAttribution.attribution
       : activeStyle.options.attribution
   const mobileBottomSheetActive =
-    (hasBottomSheet || Boolean(selectedBuilding) || isNavigating) &&
-    !isPickerEnabled
+    hasBottomSheet || Boolean(selectedBuilding) || isNavigating
 
   return (
-    <div
-      className={`campus-map--satellite relative h-full w-full overflow-hidden bg-slate-900 ${
-        isPickerEnabled ? 'campus-map--crosshair' : ''
-      }`}
-    >
+    <div className="campus-map--satellite relative h-full w-full overflow-hidden bg-slate-900">
       {/* Leaflet Canvas Container — className statis agar React tidak menimpa class leaflet-container */}
       <div
         ref={containerRef}
@@ -1086,7 +767,7 @@ export default function CampusMap({
         aria-label="Peta Satelit Interaktif Kampus Universitas Ibn Khaldun Bogor"
       />
 
-      {/* Mobile-only Safe Locate Button when Bottom Sheet is Open (avoids bottom overlap) */}
+      {/* Mobile-only Safe Locate Button when Bottom Sheet is Open */}
       {mobileBottomSheetActive && effectiveUserCoords && (
         <div className="pointer-events-auto absolute top-[calc(env(safe-area-inset-top)+4.5rem)] right-3 z-[400] md:hidden">
           <button
@@ -1100,8 +781,8 @@ export default function CampusMap({
             }
             className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md transition-all ${
               followUser
-                ? 'border-blue-600 bg-blue-600 text-white shadow-blue-950/20 hover:bg-blue-700'
-                : 'border-slate-200/80 bg-white/95 text-blue-600 shadow-slate-900/12 hover:bg-blue-50'
+                ? 'border-emerald-700 bg-emerald-700 text-white shadow-emerald-950/20 hover:bg-emerald-800'
+                : 'border-emerald-200/80 bg-white/95 text-emerald-700 shadow-slate-900/12 hover:bg-emerald-50'
             }`}
           >
             <LocateFixed className="h-5 w-5" strokeWidth={2.2} />
@@ -1115,7 +796,7 @@ export default function CampusMap({
           mobileBottomSheetActive ? 'hidden md:flex' : 'flex'
         }`}
       >
-        {!isPickerEnabled && effectiveUserCoords && (
+        {effectiveUserCoords && (
           <button
             type="button"
             onClick={handleLocateUser}
@@ -1127,8 +808,8 @@ export default function CampusMap({
             }
             className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md transition-all md:h-10 md:w-10 ${
               followUser
-                ? 'border-blue-600 bg-blue-600 text-white shadow-blue-950/20 hover:bg-blue-700'
-                : 'border-slate-200/80 bg-white/95 text-blue-600 shadow-slate-900/10 hover:bg-blue-50'
+                ? 'border-emerald-700 bg-emerald-700 text-white shadow-emerald-950/20 hover:bg-emerald-800'
+                : 'border-emerald-200/80 bg-white/95 text-emerald-700 shadow-slate-900/10 hover:bg-emerald-50'
             }`}
           >
             <LocateFixed className="h-5 w-5 md:h-4.5 md:w-4.5" strokeWidth={2.2} />
@@ -1161,7 +842,7 @@ export default function CampusMap({
           type="button"
           onClick={handleResetView}
           aria-label="Tampilkan seluruh kawasan kampus UIKA"
-          title="Tampilkan seluruh 9 gedung UIKA Bogor"
+          title="Tampilkan seluruh 11 lokasi UIKA Bogor"
           className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border border-slate-200/80 bg-white/95 text-slate-700 shadow-lg shadow-slate-900/10 backdrop-blur-md transition-colors hover:bg-emerald-50 hover:text-emerald-800 active:bg-emerald-100 md:h-10 md:w-10"
         >
           <Maximize2 className="h-4.5 w-4.5 md:h-4 md:w-4" strokeWidth={2.2} />

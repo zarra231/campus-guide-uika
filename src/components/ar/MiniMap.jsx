@@ -22,12 +22,24 @@ function createHeadingUserIcon(headingDeg = 0) {
   })
 }
 
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
 function createDestinationMiniIcon(code = 'END', color = '#059669') {
+  const safeCode = escapeHtml(code)
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(color))
+    ? color
+    : '#059669'
   return L.divIcon({
     className: 'campus-pin-wrapper',
     html: `
-      <div style="transform: translate(-50%, -50%); background:${color}; color:#fff; border:2px solid #fff; border-radius:9999px; padding:2px 6px; font-size:9px; font-weight:800; letter-spacing:0.04em; box-shadow:0 3px 8px rgba(0,0,0,0.45); white-space:nowrap;">
-        ${code}
+      <div style="transform: translate(-50%, -50%); background:${safeColor}; color:#fff; border:2px solid #fff; border-radius:9999px; padding:2px 6px; font-size:9px; font-weight:800; letter-spacing:0.04em; box-shadow:0 3px 8px rgba(0,0,0,0.45); white-space:nowrap;">
+        ${safeCode}
       </div>
     `,
     iconSize: [0, 0],

@@ -44,7 +44,7 @@ export function useGeolocation({ onPosition } = {}) {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setStatus('unavailable')
       setErrorMessage(
-        'Browser Anda tidak mendukung layanan lokasi (Geolocation API). Gunakan Mode Simulasi untuk menguji navigasi.'
+        'Browser Anda tidak mendukung layanan GPS. Anda tetap dapat memilih titik awal rute secara manual.'
       )
       return
     }
@@ -92,7 +92,7 @@ export function useGeolocation({ onPosition } = {}) {
         if (geoError.code === 1) {
           setStatus('denied')
           setErrorMessage(
-            'Izin akses lokasi ditolak. Aktifkan izin lokasi di browser Anda atau beralih ke Mode Simulasi.'
+            'Izin akses lokasi ditolak. Aktifkan izin lokasi di browser Anda atau pilih titik awal rute secara manual.'
           )
         } else if (geoError.code === 2) {
           setStatus('error')
@@ -102,7 +102,7 @@ export function useGeolocation({ onPosition } = {}) {
         } else if (geoError.code === 3) {
           setStatus('error')
           setErrorMessage(
-            'Permintaan lokasi melebihi batas waktu. Coba lagi di ruang terbuka atau gunakan Mode Simulasi.'
+            'Permintaan lokasi melebihi batas waktu. Coba lagi di ruang terbuka atau pilih titik awal secara manual.'
           )
         } else {
           setStatus('error')

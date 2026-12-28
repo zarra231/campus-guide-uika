@@ -1,66 +1,23 @@
-import { useState } from 'react'
 import {
   AlertTriangle,
-  ArrowUp,
   Camera,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Compass,
-  CornerUpLeft,
-  CornerUpRight,
-  Flag,
   Footprints,
-  MoveUpLeft,
-  MoveUpRight,
-  Pause,
-  Play,
   RefreshCw,
-  SlidersHorizontal,
   Square,
-  Undo2,
 } from 'lucide-react'
-
-function TurnDirectionIcon({ turnType }) {
-  const iconProps = { className: 'h-6 w-6 shrink-0', strokeWidth: 2.4 }
-
-  switch (turnType) {
-    case 'right':
-      return <CornerUpRight {...iconProps} />
-    case 'left':
-      return <CornerUpLeft {...iconProps} />
-    case 'slight-right':
-      return <MoveUpRight {...iconProps} />
-    case 'slight-left':
-      return <MoveUpLeft {...iconProps} />
-    case 'u-turn':
-      return <Undo2 {...iconProps} />
-    case 'arrive':
-      return <Flag {...iconProps} />
-    case 'straight':
-    default:
-      return <ArrowUp {...iconProps} />
-  }
-}
+import DirectionArrowIcon from '../common/DirectionArrowIcon'
 
 export default function NavigationPanel({
   destinationBuilding,
   activeRoute,
   navigationProgress,
-  locationMode,
-  isSimulationPlaying,
-  simulationSpeed,
-  simulationProgress,
-  onToggleSimulationPlay,
-  onChangeSimulationSpeed,
-  onScrubSimulationProgress,
+  isLiveGpsActive = false,
   onRecalculateRoute,
   onOpenAR,
   onEndNavigation,
 }) {
-  // On mobile, simulation controls stay folded behind a compact toggle to save screen height
-  const [isMobileSimOpen, setIsMobileSimOpen] = useState(false)
-
   if (!destinationBuilding || !activeRoute?.found) return null
 
   const progress = navigationProgress || {
@@ -76,9 +33,6 @@ export default function NavigationPanel({
   }
 
   const totalWaypoints = Math.max(1, (activeRoute.coordinates?.length || 2) - 1)
-  const percentDisplay = Math.round(
-    Math.max(0, Math.min(1, simulationProgress || 0)) * 100
-  )
 
   return (
     <section
@@ -90,11 +44,11 @@ export default function NavigationPanel({
         <span className="h-1 w-10 rounded-full bg-slate-300" />
       </div>
 
-      {/* Turn-by-Turn Header Banner (Row 1: Next Instruction + Remaining Distance/Time on Mobile) */}
+      {/* Turn-by-Turn Header Banner */}
       <div className="shrink-0 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 px-4 py-3 text-white md:py-3.5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/30 md:h-12 md:w-12">
-            <TurnDirectionIcon turnType={progress.turnType} />
+            <DirectionArrowIcon direction={progress.turnType} />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -117,6 +71,7 @@ export default function NavigationPanel({
                 {totalWaypoints}
               </span>
             </p>
+
             {/* Mobile compact inline remaining distance + time */}
             <div className="mt-1 flex items-center gap-2.5 text-xs text-emerald-100 md:hidden">
               <span className="inline-flex items-center gap-1 font-bold tabular-nums text-amber-300">
@@ -137,9 +92,9 @@ export default function NavigationPanel({
         </div>
       </div>
 
-      {/* Scrollable Body */}
+      {/* Body */}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-2.5 md:space-y-3 md:py-3.5">
-        {/* Desktop Destination & Remaining Distance Card (condensed into header on mobile) */}
+        {/* Desktop Destination & Remaining Distance Card */}
         <div className="hidden items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-slate-50/85 px-3.5 py-2.5 md:flex">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
@@ -172,8 +127,8 @@ export default function NavigationPanel({
           </div>
         </div>
 
-        {/* Off-Route Alert & Recalculate Button (GPS Mode) */}
-        {locationMode === 'gps' && progress.isOffRoute && (
+        {/* Off-Route Alert & Recalculate Button (Active Live GPS) */}
+        {isLiveGpsActive && progress.isOffRoute && (
           <div
             role="alert"
             className="rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-amber-950 md:py-3"
@@ -200,112 +155,9 @@ export default function NavigationPanel({
             </button>
           </div>
         )}
-
-        {/* Walk Simulation Controls (Foldable on Mobile, Open on Desktop) */}
-        {locationMode === 'simulation' && (
-          <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 md:px-3.5 md:py-3">
-            {/* Mobile Compact Toggle Bar */}
-            <button
-              type="button"
-              onClick={() => setIsMobileSimOpen((prev) => !prev)}
-              aria-expanded={isMobileSimOpen}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-indigo-950 md:hidden"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
-                <span>Kontrol Simulasi Berjalan</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tabular-nums text-indigo-700">
-                <span>{percentDisplay}%</span>
-                {isMobileSimOpen ? (
-                  <ChevronUp className="h-4 w-4" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" />
-                )}
-              </span>
-            </button>
-
-            <div className={`${isMobileSimOpen ? 'mt-2.5 block' : 'hidden'} md:mt-0 md:block`}>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={onToggleSimulationPlay}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700"
-                  >
-                    {isSimulationPlaying ? (
-                      <>
-                        <Pause className="h-3.5 w-3.5" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3.5 w-3.5" />
-                        <span>{percentDisplay >= 100 ? 'Ulangi' : 'Jalan'}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div
-                    role="group"
-                    aria-label="Kecepatan simulasi jalan kaki"
-                    className="inline-flex items-center rounded-xl border border-indigo-200 bg-white p-0.5"
-                  >
-                    {[
-                      {
-                        value: 1,
-                        label: '1x',
-                        title: 'Kecepatan normal (1.3 m/s)',
-                      },
-                      { value: 3, label: '3x', title: 'Demo cepat (±4 m/s)' },
-                    ].map((item) => (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => onChangeSimulationSpeed?.(item.value)}
-                        title={item.title}
-                        className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
-                          simulationSpeed === item.value
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-slate-600 hover:bg-indigo-50'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <span className="font-mono text-xs font-bold tabular-nums text-indigo-900">
-                  {percentDisplay}%
-                </span>
-              </div>
-
-              <div className="mt-2.5">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={percentDisplay}
-                  onChange={(event) =>
-                    onScrubSimulationProgress?.(Number(event.target.value) / 100)
-                  }
-                  aria-label="Progres simulasi perjalanan sepanjang rute"
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-indigo-200 accent-indigo-600"
-                />
-                <div className="mt-1 flex justify-between text-[10px] font-medium text-indigo-700/80">
-                  <span>Titik Awal</span>
-                  <span>Geser untuk lompat posisi</span>
-                  <span>Tujuan</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Thumb-Zone Footer Actions: Large "Buka Kamera AR" + "Akhiri" */}
+      {/* Thumb-Zone Footer Actions */}
       <div className="shrink-0 border-t border-slate-200/80 bg-slate-50/90 px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:py-3">
         <div className="flex items-center gap-2">
           <button

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { normalizeAngle } from '../engine/arMath'
 
 const COMPASS_DETECT_TIMEOUT_MS = 1800
 
@@ -48,6 +49,7 @@ export function useCompass() {
           absoluteHandlerRef.current,
           true
         )
+          absoluteHandlerRef.current = null
       }
       if (standardHandlerRef.current) {
         window.removeEventListener(
@@ -55,6 +57,7 @@ export function useCompass() {
           standardHandlerRef.current,
           true
         )
+        standardHandlerRef.current = null
       }
       listenersAttachedRef.current = false
     }
@@ -77,17 +80,28 @@ export function useCompass() {
         typeof event.webkitCompassHeading === 'number' &&
         Number.isFinite(event.webkitCompassHeading)
       ) {
-        nextHeading = ((event.webkitCompassHeading % 360) + 360) % 360
+        nextHeading = normalizeAngle(event.webkitCompassHeading)
         eventIsAbsolute = true
       } else if (typeof event.alpha === 'number' && Number.isFinite(event.alpha)) {
-        // If we already receive true absolute events on Android, ignore relative fallback events
+        // Once true deviceorientationabsolute fires, ignore & detach standard listener to avoid double 60Hz callbacks
         if (!fromAbsoluteEvent && receivedAbsoluteRef.current && !event.absolute) {
           return
         }
         const screenAngle = getScreenOrientationAngle()
-        nextHeading = (((360 - event.alpha + screenAngle) % 360) + 360) % 360
+        nextHeading = normalizeAngle(360 - event.alpha + screenAngle)
         eventIsAbsolute = Boolean(fromAbsoluteEvent || event.absolute)
-        if (eventIsAbsolute) {
+
+        if (fromAbsoluteEvent && !receivedAbsoluteRef.current) {
+          receivedAbsoluteRef.current = true
+          if (standardHandlerRef.current) {
+            window.removeEventListener(
+              'deviceorientation',
+              standardHandlerRef.current,
+              true
+            )
+            standardHandlerRef.current = null
+          }
+        } else if (eventIsAbsolute) {
           receivedAbsoluteRef.current = true
         }
       }

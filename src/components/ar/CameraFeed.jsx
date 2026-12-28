@@ -77,7 +77,7 @@ export default function CameraFeed({ status, stream, errorMessage }) {
                   <CameraOff className="h-3.5 w-3.5 text-amber-400" />
                   <span>
                     {errorMessage ||
-                      'Latar Simulasi AR • Panah 3D & Mini Map tetap aktif'}
+                      'Kamera tidak aktif • Panah 3D & Mini Map tetap tampil'}
                   </span>
                 </>
               )}

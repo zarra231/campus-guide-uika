@@ -24,20 +24,43 @@ export default function BuildingDetailCard({
   onStartNavigation,
   onStartARNavigation,
   onResetRoute,
-  locationMode = 'simulation',
-  gpsStatus = 'idle',
-  isOutsideCampus = false,
 }) {
   const [failedPhotoIds, setFailedPhotoIds] = useState(() => new Set())
   // Default compact on mobile whenever a new building is selected (zero useEffect needed)
   const [expandedBuildingId, setExpandedBuildingId] = useState(null)
 
+  const buildingId = building?.id ?? null
   const buildingEntryNodeId = building?.entryNodeId ?? null
   const startNodeId = startNode?.id ?? null
+
+  const activeRouteMatches = Boolean(
+    activeRoute?.found &&
+      buildingId &&
+      activeRoute.destinationBuildingId === buildingId &&
+      activeRoute.startNodeId === startNodeId
+  )
+  const activeRouteDistance = activeRouteMatches
+    ? activeRoute.totalDistanceMeters
+    : null
+  const activeRouteEstimatedText = activeRouteMatches
+    ? activeRoute.estimatedText
+    : null
 
   const previewMetrics = useMemo(() => {
     if (!buildingEntryNodeId || !startNodeId) return null
     if (startNodeId === buildingEntryNodeId) return null
+
+    // Reuse precomputed activeRoute metrics when already matching (eliminates double Dijkstra run)
+    if (
+      activeRouteDistance !== null &&
+      typeof activeRouteEstimatedText === 'string'
+    ) {
+      return {
+        distanceMeters: activeRouteDistance,
+        estimatedText: activeRouteEstimatedText,
+      }
+    }
+
     const result = findShortestPath(
       startNodeId,
       buildingEntryNodeId,
@@ -48,7 +71,12 @@ export default function BuildingDetailCard({
       distanceMeters: result.totalDistanceMeters,
       estimatedText: result.estimatedText,
     }
-  }, [buildingEntryNodeId, startNodeId])
+  }, [
+    buildingEntryNodeId,
+    startNodeId,
+    activeRouteDistance,
+    activeRouteEstimatedText,
+  ])
 
   if (!building) return null
 
@@ -90,10 +118,7 @@ export default function BuildingDetailCard({
     startNode && (startNode.id === entryNodeId || startNode.buildingId === id)
   )
 
-  const isGpsBlocked =
-    locationMode === 'gps' && (gpsStatus !== 'active' || isOutsideCampus)
-
-  const isRouteDisabled = isSameAsStart || isGpsBlocked
+  const isRouteDisabled = isSameAsStart
 
   const isRouteActiveForThisBuilding = Boolean(
     activeRoute?.found && activeRoute.destinationBuildingId === id
@@ -107,15 +132,9 @@ export default function BuildingDetailCard({
     ? previewMetrics.estimatedText.replace('menit', 'mnt')
     : 'Di lokasi'
 
-  let footerHint = null
-  if (isGpsBlocked) {
-    footerHint = isOutsideCampus
-      ? 'Lokasi GPS Anda di luar kawasan UIKA. Aktifkan Mode Simulasi melalui menu pengaturan untuk menguji rute.'
-      : 'Menunggu sinyal GPS aktif untuk menghitung rute dari posisi Anda.'
-  } else if (isSameAsStart) {
-    footerHint =
-      'Anda sedang berada di titik awal ini. Pilih lokasi lain sebagai tujuan.'
-  }
+  const footerHint = isSameAsStart
+    ? 'Anda sedang berada di titik awal ini. Pilih lokasi lain sebagai tujuan atau ubah titik awal di kanan atas.'
+    : null
 
   return (
     <aside
